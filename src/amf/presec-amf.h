@@ -51,6 +51,18 @@ int presec_amf_on_dl_plain(amf_ue_t *amf_ue, const ogs_pkbuf_t *plain);
 int presec_amf_on_security_mode_complete(amf_ue_t *amf_ue,
         const ogs_pkbuf_t *plain);
 
+/* D10: encode a DL pre-security reject, adding Sig_Rej_DL / Tag_Rej_DL as the
+ * last IE when reject material exists (otherwise the plain standard reject). */
+ogs_pkbuf_t *presec_amf_encode_reject(amf_ue_t *amf_ue,
+        ogs_nas_5gs_message_t *message, ogs_nas_presec_reject_auth_t *field,
+        uint64_t *presencemask, uint64_t present_bit, const char *what);
+
+/* D10: UL pre-security reject (Authentication Failure, Security Mode Reject).
+ * OGS_OK = process it, OGS_ERROR = ignore it (no valid Tag_Rej_UL). */
+int presec_amf_check_ul_reject(amf_ue_t *amf_ue, bool present,
+        const ogs_nas_presec_reject_auth_t *field, const ogs_pkbuf_t *pkbuf,
+        const char *what);
+
 #ifdef __cplusplus
 }
 #endif

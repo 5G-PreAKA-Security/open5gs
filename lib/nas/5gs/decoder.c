@@ -1486,6 +1486,16 @@ int ogs_nas_5gs_decode_registration_reject(ogs_nas_5gs_message_t *message, ogs_p
             registration_reject->presencemask |= OGS_NAS_5GS_REGISTRATION_REJECT_ACCESS_TECHNOLOGY_UTILIZATION_CONTROL_PRESENT;
             decoded += size;
             break;
+        case OGS_NAS_5GS_REGISTRATION_REJECT_PRESEC_REJECT_AUTH_TYPE:
+            size = ogs_nas_5gs_decode_presec_reject_auth(&registration_reject->presec_reject_auth, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_reject_auth() failed");
+               return size;
+            }
+
+            registration_reject->presencemask |= OGS_NAS_5GS_REGISTRATION_REJECT_PRESEC_REJECT_AUTH_PRESENT;
+            decoded += size;
+            break;
         default:
             ogs_error("Unknown type(0x%x) or not implemented\n", type);
             break;
@@ -2787,6 +2797,16 @@ int ogs_nas_5gs_decode_authentication_reject(ogs_nas_5gs_message_t *message, ogs
             authentication_reject->presencemask |= OGS_NAS_5GS_AUTHENTICATION_REJECT_EAP_MESSAGE_PRESENT;
             decoded += size;
             break;
+        case OGS_NAS_5GS_AUTHENTICATION_REJECT_PRESEC_REJECT_AUTH_TYPE:
+            size = ogs_nas_5gs_decode_presec_reject_auth(&authentication_reject->presec_reject_auth, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_reject_auth() failed");
+               return size;
+            }
+
+            authentication_reject->presencemask |= OGS_NAS_5GS_AUTHENTICATION_REJECT_PRESEC_REJECT_AUTH_PRESENT;
+            decoded += size;
+            break;
         default:
             ogs_error("Unknown type(0x%x) or not implemented\n", type);
             break;
@@ -2832,6 +2852,16 @@ int ogs_nas_5gs_decode_authentication_failure(ogs_nas_5gs_message_t *message, og
             }
 
             authentication_failure->presencemask |= OGS_NAS_5GS_AUTHENTICATION_FAILURE_AUTHENTICATION_FAILURE_PARAMETER_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_5GS_AUTHENTICATION_FAILURE_PRESEC_REJECT_AUTH_TYPE:
+            size = ogs_nas_5gs_decode_presec_reject_auth(&authentication_failure->presec_reject_auth, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_reject_auth() failed");
+               return size;
+            }
+
+            authentication_failure->presencemask |= OGS_NAS_5GS_AUTHENTICATION_FAILURE_PRESEC_REJECT_AUTH_PRESENT;
             decoded += size;
             break;
         default:
@@ -3145,6 +3175,34 @@ int ogs_nas_5gs_decode_security_mode_reject(ogs_nas_5gs_message_t *message, ogs_
     }
 
     decoded += size;
+
+    while (pkbuf->len > 0) {
+        uint8_t *buffer = pkbuf->data;
+        uint8_t type = (*buffer) >= 0x80 ? ((*buffer) & 0xf0) : (*buffer);
+
+        size = sizeof(uint8_t);
+        if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+           ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+           return OGS_ERROR;
+        }
+        decoded += size;
+
+        switch(type) {
+        case OGS_NAS_5GS_SECURITY_MODE_REJECT_PRESEC_REJECT_AUTH_TYPE:
+            size = ogs_nas_5gs_decode_presec_reject_auth(&security_mode_reject->presec_reject_auth, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_reject_auth() failed");
+               return size;
+            }
+
+            security_mode_reject->presencemask |= OGS_NAS_5GS_SECURITY_MODE_REJECT_PRESEC_REJECT_AUTH_PRESENT;
+            decoded += size;
+            break;
+        default:
+            ogs_error("Unknown type(0x%x) or not implemented\n", type);
+            break;
+        }
+    }
 
     return decoded;
 }

@@ -1413,6 +1413,13 @@ typedef struct ogs_nas_presec_auth_tag_s {
     void *buffer;
 } __attribute__ ((packed)) ogs_nas_presec_auth_tag_t;
 
+/* PRESEC.7 PreSec reject auth (D10): Sig_Rej_DL (64 B) or Tag_Rej (16 B)
+ * O TLV-E 19-67 */
+typedef struct ogs_nas_presec_reject_auth_s {
+    uint16_t length;
+    void *buffer;
+} __attribute__ ((packed)) ogs_nas_presec_reject_auth_t;
+
 #ifdef __cplusplus
 }
 #endif

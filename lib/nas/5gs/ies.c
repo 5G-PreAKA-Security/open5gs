@@ -7382,3 +7382,56 @@ int ogs_nas_5gs_encode_presec_auth_tag(ogs_pkbuf_t *pkbuf, ogs_nas_presec_auth_t
     return presec_auth_tag->length + sizeof(presec_auth_tag->length);
 }
 
+/* PRESEC.7 PreSec reject auth
+ * O TLV-E 19-67 */
+int ogs_nas_5gs_decode_presec_reject_auth(ogs_nas_presec_reject_auth_t *presec_reject_auth, ogs_pkbuf_t *pkbuf)
+{
+    int size = 0;
+    ogs_nas_presec_reject_auth_t *source = NULL;
+
+    if (pkbuf->len < 2) {
+       ogs_error("Not enough pkbuf [len:%d]", pkbuf->len);
+       return -1;
+    }
+
+    source = (ogs_nas_presec_reject_auth_t *)pkbuf->data;
+
+    presec_reject_auth->length = be16toh(source->length);
+    size = presec_reject_auth->length + sizeof(presec_reject_auth->length);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    presec_reject_auth->buffer = pkbuf->data - size + sizeof(presec_reject_auth->length);
+
+    ogs_trace("  PRESEC_REJECT_AUTH - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, (void*)presec_reject_auth->buffer, presec_reject_auth->length);
+
+    return size;
+}
+
+int ogs_nas_5gs_encode_presec_reject_auth(ogs_pkbuf_t *pkbuf, ogs_nas_presec_reject_auth_t *presec_reject_auth)
+{
+    int size = 0;
+    int target;
+
+    ogs_assert(presec_reject_auth);
+    ogs_assert(presec_reject_auth->buffer);
+
+    size = sizeof(presec_reject_auth->length);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    target = htobe16(presec_reject_auth->length);
+    memcpy(pkbuf->data - size, &target, size);
+
+    size = presec_reject_auth->length;
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, presec_reject_auth->buffer, size);
+
+    ogs_trace("  PRESEC_REJECT_AUTH - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return presec_reject_auth->length + sizeof(presec_reject_auth->length);
+}
+

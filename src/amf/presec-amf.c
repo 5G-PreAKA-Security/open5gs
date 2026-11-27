@@ -249,3 +249,73 @@ int presec_amf_on_security_mode_complete(amf_ue_t *amf_ue,
     }
     return OGS_OK;
 }
+
+ogs_pkbuf_t *presec_amf_encode_reject(amf_ue_t *amf_ue,
+        ogs_nas_5gs_message_t *message, ogs_nas_presec_reject_auth_t *field,
+        uint64_t *presencemask, uint64_t present_bit, const char *what)
+{
+    ogs_pkbuf_t *r = NULL, *full = NULL;
+    uint8_t out[PRESEC_SIG_LEN];
+    size_t n = 0;
+
+    r = ogs_nas_5gs_plain_encode(message);
+    if (!r || !amf_ue || amf_ue->presec.rej_mode == PRESEC_AMF_REJ_NONE)
+        return r;
+
+    if (presec_amf_reject_auth(&amf_ue->presec, amf_self()->presec.sk_sig,
+                r->data, r->len, out, &n) != 0) {
+        ogs_error("[%s] PRESEC REJECT_PROTECT_FAIL %s: sent unprotected",
+                ue_id(amf_ue), what);
+        return r;
+    }
+    field->length = n;
+    field->buffer = out;
+    *presencemask |= present_bit;
+    full = ogs_nas_5gs_plain_encode(message);
+    if (!full || full->len != r->len + PRESEC_TLVE_HDR_LEN + n ||
+        memcmp(full->data, r->data, r->len) != 0) {
+        ogs_error("[%s] PRESEC REJECT_PROTECT_FAIL %s: encoding",
+                ue_id(amf_ue), what);
+        if (full) ogs_pkbuf_free(full);
+        return r;
+    }
+    ogs_info("[%s] PRESEC REJECT_PROTECT OK %s (%s, %d B)", ue_id(amf_ue),
+            what, n == PRESEC_SIG_LEN ? "Sig_Rej_DL" : "Tag_Rej_DL", (int)n);
+    ogs_pkbuf_free(r);
+    presec_cleanse(out, sizeof(out));
+    return full;
+}
+
+int presec_amf_check_ul_reject(amf_ue_t *amf_ue, bool present,
+        const ogs_nas_presec_reject_auth_t *field, const ogs_pkbuf_t *pkbuf,
+        const char *what)
+{
+    const char *why = NULL;
+    size_t ie;
+
+    if (!presec_amf_enabled() || amf_ue->presec.stage == PRESEC_AMF_OFF)
+        return OGS_OK;
+    if (amf_ue->presec.stage == PRESEC_AMF_DONE)
+        return OGS_OK; /* NAS security active: standard protection */
+
+    if (!present)
+        why = "missing Tag_Rej_UL";
+    else if (!pkbuf || field->length != PRESEC_TAG_LEN ||
+            pkbuf->len <= (ie = PRESEC_TLVE_HDR_LEN + PRESEC_TAG_LEN) ||
+            (const uint8_t *)field->buffer !=
+                (const uint8_t *)pkbuf->data + pkbuf->len - PRESEC_TAG_LEN ||
+            ((const uint8_t *)pkbuf->data)[pkbuf->len - ie] !=
+                PRESEC_NAS_IEI_CRYPTO)
+        why = "malformed Tag_Rej_UL (must be the last IE)";
+    else if (presec_amf_verify_ul_reject(&amf_ue->presec, pkbuf->data,
+                pkbuf->len - ie, field->buffer, field->length) != 1)
+        why = "Tag_Rej_UL invalid";
+
+    if (why) {
+        ogs_error("[%s] PRESEC REJECT_SIG_FAIL %s: %s ignored",
+                ue_id(amf_ue), why, what);
+        return OGS_ERROR;
+    }
+    ogs_info("[%s] PRESEC REJECT_SIG OK %s (Tag_Rej_UL)", ue_id(amf_ue), what);
+    return OGS_OK;
+}

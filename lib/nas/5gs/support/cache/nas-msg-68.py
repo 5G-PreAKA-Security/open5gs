@@ -15,4 +15,6 @@ ies.append({ "iei" : "3E", "value" : "N3IWF identifier", "type" : "N3IWF identif
 ies.append({ "iei" : "4D", "value" : "TNAN information", "type" : "TNAN information", "reference" : "9.11.3.94", "presence" : "O", "format" : "TLV", "length" : "3-n"})
 ies.append({ "iei" : "62", "value" : "Extended 5GMM cause", "type" : "Extended 5GMM cause", "reference" : "9.11.3.109", "presence" : "O", "format" : "TLV", "length" : "3"})
 ies.append({ "iei" : "63", "value" : "Access technology utilization control", "type" : "Access technology utilization control", "reference" : "9.11.3.110", "presence" : "O", "format" : "TLV", "length" : "4-5"})
+# presec (V13) D10: Sig_Rej_DL (64 B) or Tag_Rej (16 B), must be last
+ies.append({ "iei" : "7F", "value" : "PreSec reject auth", "type" : "PreSec reject auth", "reference" : "PRESEC.7", "presence" : "O", "format" : "TLV-E", "length" : "19-67"})
 msg_list[key]["ies"] = ies

@@ -530,7 +530,7 @@ int nas_5gs_send_authentication_reject(amf_ue_t *amf_ue)
 
     ogs_warn("[%s] Authentication reject", amf_ue->suci);
 
-    gmmbuf = gmm_build_authentication_reject();
+    gmmbuf = gmm_build_authentication_reject(amf_ue);
     if (!gmmbuf) {
         ogs_error("gmm_build_authentication_reject() failed");
         return OGS_ERROR;

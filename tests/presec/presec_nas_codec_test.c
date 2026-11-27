@@ -12,8 +12,6 @@
 #include "ogs-nas-5gs.h"
 #include "presec_vectors.h"
 
-extern int __ogs_nas_domain;
-
 static int failures, checks;
 
 #define CHECK(name, cond)                \
@@ -164,6 +162,41 @@ static void test_authresp(void)
     if (keep) ogs_pkbuf_free(keep);
 }
 
+/* D10: protected pre-security rejects round-trip, 0x7F decoded, last */
+static void test_rejects(void)
+{
+    struct { const char *name; const uint8_t *full; size_t full_len, r_len; const uint8_t *val; size_t vlen; } t[] = {
+        {"RegReject + Sig_Rej_DL", PV_rej_reg_full, sizeof(PV_rej_reg_full), sizeof(PV_rej_reg_r), PV_sig_rej_reg_dl, 64},
+        {"AuthReject + Tag_Rej_DL", PV_rej_auth_full, sizeof(PV_rej_auth_full), sizeof(PV_rej_auth_r), PV_tag_rej_auth_dl, 16},
+        {"AuthFailure + Tag_Rej_UL", PV_rej_authfail_full, sizeof(PV_rej_authfail_full), sizeof(PV_rej_authfail_r), PV_tag_rej_authfail_ul, 16},
+        {"SMR + Tag_Rej_UL", PV_rej_smr_full, sizeof(PV_rej_smr_full), sizeof(PV_rej_smr_r), PV_tag_rej_smr_ul, 16},
+    };
+    char name[96];
+    size_t i;
+    for (i = 0; i < sizeof(t) / sizeof(t[0]); i++) {
+        ogs_nas_5gs_message_t m;
+        ogs_pkbuf_t *keep;
+        ogs_nas_presec_reject_auth_t *f;
+        int rt = roundtrip(t[i].full, t[i].full_len, &m, &keep);
+        switch (m.gmm.h.message_type) {
+        case OGS_NAS_5GS_REGISTRATION_REJECT: f = &m.gmm.registration_reject.presec_reject_auth; break;
+        case OGS_NAS_5GS_AUTHENTICATION_REJECT: f = &m.gmm.authentication_reject.presec_reject_auth; break;
+        case OGS_NAS_5GS_AUTHENTICATION_FAILURE: f = &m.gmm.authentication_failure.presec_reject_auth; break;
+        default: f = &m.gmm.security_mode_reject.presec_reject_auth; break;
+        }
+        snprintf(name, sizeof(name), "%s: decode + byte-identical re-encode", t[i].name);
+        CHECK(name, rt == 1);
+        snprintf(name, sizeof(name), "%s: 0x7F value, last IE", t[i].name);
+        CHECK(name, keep && field_eq(f->length, f->buffer, t[i].val, t[i].vlen) &&
+                (const uint8_t *)f->buffer == (const uint8_t *)keep->data + t[i].full_len - t[i].vlen);
+        if (keep) ogs_pkbuf_free(keep);
+        rt = roundtrip(t[i].full, t[i].r_len, &m, &keep);
+        snprintf(name, sizeof(name), "%s: standard part round-trips", t[i].name);
+        CHECK(name, rt == 1);
+        if (keep) ogs_pkbuf_free(keep);
+    }
+}
+
 static void test_truncated(void)
 {
     ogs_nas_5gs_message_t m;
@@ -191,6 +224,7 @@ int main(void)
     test_regreq();
     test_authreq();
     test_authresp();
+    test_rejects();
     test_truncated();
 
     printf("%d/%d checks passed\n", checks - failures, checks);

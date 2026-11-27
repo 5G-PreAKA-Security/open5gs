@@ -42,10 +42,30 @@ typedef struct presec_amf_ue_s {
     uint8_t kseaf[PRESEC_KEY_LEN];               /* copy, erased after CK_NAS_0 */
     uint8_t ck_nas0[PRESEC_KEY_LEN];             /* memory only, never sent */
     char ck_fp[PRESEC_FP_HEX_LEN + 1];
+    /* D10: material to protect a pre-security reject; survives FAILED, single use */
+    uint8_t rej_mode;                            /* PRESEC_AMF_REJ_* */
+    uint8_t rej_th[PRESEC_HASH_LEN];             /* TH1 (SIG) or TH2 (MAC) */
+    uint8_t rej_key[PRESEC_KEY_LEN];             /* KpreNAS (MAC) */
 } presec_amf_ue_t;
 
-void presec_amf_erase(presec_amf_ue_t *s);   /* -> OFF */
-void presec_amf_fail(presec_amf_ue_t *s);    /* -> FAILED */
+#define PRESEC_AMF_REJ_NONE 0
+#define PRESEC_AMF_REJ_SIG 1  /* before KpreNAS: AMF signature over TH1 */
+#define PRESEC_AMF_REJ_MAC 2  /* with KpreNAS: MAC over TH2 */
+
+void presec_amf_erase(presec_amf_ue_t *s);   /* -> OFF, everything erased */
+void presec_amf_fail(presec_amf_ue_t *s);    /* -> FAILED, only the reject material is kept */
+
+/* D10: protection field for a DL pre-security reject. r = reject PDU without
+ * the field. out: 64 B signature or 16 B tag, *out_len set. Erases the reject
+ * material (single use). -1 if there is none (reject goes out unprotected). */
+int presec_amf_reject_auth(presec_amf_ue_t *s,
+        const uint8_t sk_amf_sig[PRESEC_SIG_SK_LEN],
+        const uint8_t *r, size_t r_len, uint8_t out[PRESEC_SIG_LEN],
+        size_t *out_len);
+/* D10: verify the tag of an UL pre-security reject (Authentication Failure,
+ * Security Mode Reject). 1 = valid. */
+int presec_amf_verify_ul_reject(const presec_amf_ue_t *s,
+        const uint8_t *r, size_t r_len, const uint8_t *val, size_t val_len);
 
 /* 4.9: TH0 binding (UE TH0 == TH0_gNB from NGAP) and TH1 over M0_bytes. */
 int presec_amf_regreq(presec_amf_ue_t *s,

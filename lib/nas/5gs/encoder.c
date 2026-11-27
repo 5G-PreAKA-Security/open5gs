@@ -1360,6 +1360,16 @@ int ogs_nas_5gs_encode_registration_reject(ogs_pkbuf_t *pkbuf, ogs_nas_5gs_messa
         encoded += size;
     }
 
+    if (registration_reject->presencemask & OGS_NAS_5GS_REGISTRATION_REJECT_PRESEC_REJECT_AUTH_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_REGISTRATION_REJECT_PRESEC_REJECT_AUTH_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_reject_auth(pkbuf, &registration_reject->presec_reject_auth);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
     return encoded;
 }
 
@@ -2435,6 +2445,16 @@ int ogs_nas_5gs_encode_authentication_reject(ogs_pkbuf_t *pkbuf, ogs_nas_5gs_mes
         encoded += size;
     }
 
+    if (authentication_reject->presencemask & OGS_NAS_5GS_AUTHENTICATION_REJECT_PRESEC_REJECT_AUTH_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_AUTHENTICATION_REJECT_PRESEC_REJECT_AUTH_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_reject_auth(pkbuf, &authentication_reject->presec_reject_auth);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
     return encoded;
 }
 
@@ -2456,6 +2476,16 @@ int ogs_nas_5gs_encode_authentication_failure(ogs_pkbuf_t *pkbuf, ogs_nas_5gs_me
         encoded += size;
 
         size = ogs_nas_5gs_encode_authentication_failure_parameter(pkbuf, &authentication_failure->authentication_failure_parameter);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (authentication_failure->presencemask & OGS_NAS_5GS_AUTHENTICATION_FAILURE_PRESEC_REJECT_AUTH_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_AUTHENTICATION_FAILURE_PRESEC_REJECT_AUTH_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_reject_auth(pkbuf, &authentication_failure->presec_reject_auth);
         ogs_assert(size >= 0);
         encoded += size;
     }
@@ -2675,6 +2705,16 @@ int ogs_nas_5gs_encode_security_mode_reject(ogs_pkbuf_t *pkbuf, ogs_nas_5gs_mess
     size = ogs_nas_5gs_encode_5gmm_cause(pkbuf, &security_mode_reject->gmm_cause);
     ogs_assert(size >= 0);
     encoded += size;
+
+    if (security_mode_reject->presencemask & OGS_NAS_5GS_SECURITY_MODE_REJECT_PRESEC_REJECT_AUTH_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_SECURITY_MODE_REJECT_PRESEC_REJECT_AUTH_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_reject_auth(pkbuf, &security_mode_reject->presec_reject_auth);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
 
     return encoded;
 }

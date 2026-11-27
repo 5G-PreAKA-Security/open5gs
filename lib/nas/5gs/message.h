@@ -500,6 +500,7 @@ typedef struct ogs_nas_5gs_registration_complete_s {
 #define OGS_NAS_5GS_REGISTRATION_REJECT_TNAN_INFORMATION_PRESENT ((uint64_t)1<<12)
 #define OGS_NAS_5GS_REGISTRATION_REJECT_EXTENDED_5GMM_CAUSE_PRESENT ((uint64_t)1<<13)
 #define OGS_NAS_5GS_REGISTRATION_REJECT_ACCESS_TECHNOLOGY_UTILIZATION_CONTROL_PRESENT ((uint64_t)1<<14)
+#define OGS_NAS_5GS_REGISTRATION_REJECT_PRESEC_REJECT_AUTH_PRESENT ((uint64_t)1<<15)
 #define OGS_NAS_5GS_REGISTRATION_REJECT_T3346_VALUE_TYPE 0x5F
 #define OGS_NAS_5GS_REGISTRATION_REJECT_T3502_VALUE_TYPE 0x16
 #define OGS_NAS_5GS_REGISTRATION_REJECT_EAP_MESSAGE_TYPE 0x78
@@ -515,6 +516,7 @@ typedef struct ogs_nas_5gs_registration_complete_s {
 #define OGS_NAS_5GS_REGISTRATION_REJECT_TNAN_INFORMATION_TYPE 0x4D
 #define OGS_NAS_5GS_REGISTRATION_REJECT_EXTENDED_5GMM_CAUSE_TYPE 0x62
 #define OGS_NAS_5GS_REGISTRATION_REJECT_ACCESS_TECHNOLOGY_UTILIZATION_CONTROL_TYPE 0x63
+#define OGS_NAS_5GS_REGISTRATION_REJECT_PRESEC_REJECT_AUTH_TYPE 0x7F
 
 typedef struct ogs_nas_5gs_registration_reject_s {
     /* Mandatory fields */
@@ -537,6 +539,7 @@ typedef struct ogs_nas_5gs_registration_reject_s {
     ogs_nas_tnan_information_t tnan_information;
     ogs_nas_extended_5gmm_cause_t extended_gmm_cause;
     ogs_nas_access_technology_utilization_control_t access_technology_utilization_control;
+    ogs_nas_presec_reject_auth_t presec_reject_auth;
 } ogs_nas_5gs_registration_reject_t;
 
 
@@ -930,13 +933,16 @@ typedef struct ogs_nas_5gs_authentication_response_s {
  * AUTHENTICATION REJECT
  ******************************************************/
 #define OGS_NAS_5GS_AUTHENTICATION_REJECT_EAP_MESSAGE_PRESENT ((uint64_t)1<<0)
+#define OGS_NAS_5GS_AUTHENTICATION_REJECT_PRESEC_REJECT_AUTH_PRESENT ((uint64_t)1<<1)
 #define OGS_NAS_5GS_AUTHENTICATION_REJECT_EAP_MESSAGE_TYPE 0x78
+#define OGS_NAS_5GS_AUTHENTICATION_REJECT_PRESEC_REJECT_AUTH_TYPE 0x7F
 
 typedef struct ogs_nas_5gs_authentication_reject_s {
 
     /* Optional fields */
     uint64_t presencemask;
     ogs_nas_eap_message_t eap_message;
+    ogs_nas_presec_reject_auth_t presec_reject_auth;
 } ogs_nas_5gs_authentication_reject_t;
 
 
@@ -944,7 +950,9 @@ typedef struct ogs_nas_5gs_authentication_reject_s {
  * AUTHENTICATION FAILURE
  ******************************************************/
 #define OGS_NAS_5GS_AUTHENTICATION_FAILURE_AUTHENTICATION_FAILURE_PARAMETER_PRESENT ((uint64_t)1<<0)
+#define OGS_NAS_5GS_AUTHENTICATION_FAILURE_PRESEC_REJECT_AUTH_PRESENT ((uint64_t)1<<1)
 #define OGS_NAS_5GS_AUTHENTICATION_FAILURE_AUTHENTICATION_FAILURE_PARAMETER_TYPE 0x30
+#define OGS_NAS_5GS_AUTHENTICATION_FAILURE_PRESEC_REJECT_AUTH_TYPE 0x7F
 
 typedef struct ogs_nas_5gs_authentication_failure_s {
     /* Mandatory fields */
@@ -953,6 +961,7 @@ typedef struct ogs_nas_5gs_authentication_failure_s {
     /* Optional fields */
     uint64_t presencemask;
     ogs_nas_authentication_failure_parameter_t authentication_failure_parameter;
+    ogs_nas_presec_reject_auth_t presec_reject_auth;
 } ogs_nas_5gs_authentication_failure_t;
 
 
@@ -1055,10 +1064,16 @@ typedef struct ogs_nas_5gs_security_mode_complete_s {
 /*******************************************************
  * SECURITY MODE REJECT
  ******************************************************/
+#define OGS_NAS_5GS_SECURITY_MODE_REJECT_PRESEC_REJECT_AUTH_PRESENT ((uint64_t)1<<0)
+#define OGS_NAS_5GS_SECURITY_MODE_REJECT_PRESEC_REJECT_AUTH_TYPE 0x7F
 
 typedef struct ogs_nas_5gs_security_mode_reject_s {
     /* Mandatory fields */
     ogs_nas_5gmm_cause_t gmm_cause;
+
+    /* Optional fields */
+    uint64_t presencemask;
+    ogs_nas_presec_reject_auth_t presec_reject_auth;
 } ogs_nas_5gs_security_mode_reject_t;
 
 

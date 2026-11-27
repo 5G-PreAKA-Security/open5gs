@@ -114,6 +114,51 @@ int main(void)
             presec_amf_reg_accept(&c, PV_m5, sizeof(PV_m5), PV_TAC + 1) == 0 &&
             memcmp(c.ck_nas0, PV_ck_nas_0, 32) != 0);
 
+    /* D10 pre-security rejects */
+    {
+        uint8_t out[64], bad[16];
+        size_t n = 0;
+        /* Registration Reject before KpreNAS: AMF signature over TH1 */
+        presec_amf_regreq(&c, PV_th0, PV_th0, PV_pk_ue_eph_nas, PV_nonce_ue_nas, PV_m0, sizeof(PV_m0), &why);
+        CHECK("reject: RegReject sig (TH1) == vector",
+                presec_amf_reject_auth(&c, PV_sk_amf_sig, PV_rej_reg_r, sizeof(PV_rej_reg_r), out, &n) == 0 &&
+                n == 64 && memcmp(out, PV_sig_rej_reg_dl, 64) == 0);
+        CHECK("reject: material single use",
+                presec_amf_reject_auth(&c, PV_sk_amf_sig, PV_rej_reg_r, sizeof(PV_rej_reg_r), out, &n) != 0);
+        /* TH0 mismatch: still signed, with TH1 from the UE's own TH0 */
+        presec_amf_regreq(&c, PV_th0, th0x, PV_pk_ue_eph_nas, PV_nonce_ue_nas, PV_m0, sizeof(PV_m0), &why);
+        CHECK("reject: after TH0 mismatch, RegReject sig == vector",
+                c.stage == PRESEC_AMF_FAILED &&
+                presec_amf_reject_auth(&c, PV_sk_amf_sig, PV_rej_reg_r, sizeof(PV_rej_reg_r), out, &n) == 0 &&
+                n == 64 && memcmp(out, PV_sig_rej_reg_dl, 64) == 0);
+        /* with KpreNAS: MAC over TH2 */
+        to_m1(&c, sig);
+        CHECK("reject: UL AuthFailure tag verifies",
+                presec_amf_verify_ul_reject(&c, PV_rej_authfail_r, sizeof(PV_rej_authfail_r),
+                    PV_tag_rej_authfail_ul, 16) == 1);
+        CHECK("reject: UL SMR tag verifies",
+                presec_amf_verify_ul_reject(&c, PV_rej_smr_r, sizeof(PV_rej_smr_r), PV_tag_rej_smr_ul, 16) == 1);
+        memcpy(bad, PV_tag_rej_smr_ul, 16);
+        bad[0] ^= 1;
+        CHECK("reject: UL bad tag rejected",
+                presec_amf_verify_ul_reject(&c, PV_rej_smr_r, sizeof(PV_rej_smr_r), bad, 16) == 0);
+        CHECK("reject: UL tag on other message rejected",
+                presec_amf_verify_ul_reject(&c, PV_rej_authfail_r, sizeof(PV_rej_authfail_r), PV_tag_rej_smr_ul, 16) == 0);
+        CHECK("reject: UL missing tag rejected",
+                presec_amf_verify_ul_reject(&c, PV_rej_smr_r, sizeof(PV_rej_smr_r), NULL, 0) == 0);
+        /* bad AuthResp -> FAILED, AuthReject still MAC'd */
+        memcpy(tag, PV_auth_tag_ue_2, 16);
+        tag[0] ^= 1;
+        presec_amf_authresp(&c, PV_m2, sizeof(PV_m2), tag, &why);
+        CHECK("reject: after bad AuthResp, AuthReject tag (TH2) == vector",
+                c.stage == PRESEC_AMF_FAILED && memcmp(c.kprenas, zero, 32) == 0 &&
+                presec_amf_reject_auth(&c, PV_sk_amf_sig, PV_rej_auth_r, sizeof(PV_rej_auth_r), out, &n) == 0 &&
+                n == 16 && memcmp(out, PV_tag_rej_auth_dl, 16) == 0);
+        presec_amf_erase(&c);
+        CHECK("reject: none after erase (OFF)",
+                presec_amf_reject_auth(&c, PV_sk_amf_sig, PV_rej_auth_r, sizeof(PV_rej_auth_r), out, &n) != 0);
+    }
+
     /* random keys */
     presec_amf_regreq(&c, PV_th0, PV_th0, PV_pk_ue_eph_nas, PV_nonce_ue_nas, PV_m0, sizeof(PV_m0), &why);
     CHECK("random AMF eph keys",

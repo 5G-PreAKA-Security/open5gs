@@ -204,7 +204,12 @@ ogs_pkbuf_t *gmm_build_registration_reject(
             OGS_NAS_5GS_REGISTRATION_REJECT_REJECTED_NSSAI_PRESENT;
     }
 
-    return ogs_nas_5gs_plain_encode(&message);
+    /* presec D10: Sig_Rej_DL / Tag_Rej_DL as the last IE (pre-security) */
+    return presec_amf_encode_reject(amf_ue, &message,
+            &registration_reject->presec_reject_auth,
+            &registration_reject->presencemask,
+            OGS_NAS_5GS_REGISTRATION_REJECT_PRESEC_REJECT_AUTH_PRESENT,
+            "Registration Reject");
 }
 
 ogs_pkbuf_t *gmm_build_service_accept(amf_ue_t *amf_ue)
@@ -394,7 +399,7 @@ ogs_pkbuf_t *gmm_build_authentication_request(amf_ue_t *amf_ue)
     return ogs_nas_5gs_plain_encode(&message);
 }
 
-ogs_pkbuf_t *gmm_build_authentication_reject(void)
+ogs_pkbuf_t *gmm_build_authentication_reject(amf_ue_t *amf_ue)
 {
     ogs_nas_5gs_message_t message;
 
@@ -404,7 +409,12 @@ ogs_pkbuf_t *gmm_build_authentication_reject(void)
         OGS_NAS_EXTENDED_PROTOCOL_DISCRIMINATOR_5GMM;
     message.gmm.h.message_type = OGS_NAS_5GS_AUTHENTICATION_REJECT;
 
-    return ogs_nas_5gs_plain_encode(&message);
+    /* presec D10 */
+    return presec_amf_encode_reject(amf_ue, &message,
+            &message.gmm.authentication_reject.presec_reject_auth,
+            &message.gmm.authentication_reject.presencemask,
+            OGS_NAS_5GS_AUTHENTICATION_REJECT_PRESEC_REJECT_AUTH_PRESENT,
+            "Authentication Reject");
 }
 
 ogs_pkbuf_t *gmm_build_security_mode_command(amf_ue_t *amf_ue)

@@ -2211,6 +2211,13 @@ void gmm_state_authentication(ogs_fsm_t *s, amf_event_t *e)
         case OGS_NAS_5GS_AUTHENTICATION_FAILURE:
             authentication_failure = &nas_message->gmm.authentication_failure;
             ogs_assert(authentication_failure);
+            /* presec D10: ignore an Authentication Failure without a valid tag */
+            if (presec_amf_check_ul_reject(amf_ue,
+                    authentication_failure->presencemask &
+                    OGS_NAS_5GS_AUTHENTICATION_FAILURE_PRESEC_REJECT_AUTH_PRESENT,
+                    &authentication_failure->presec_reject_auth, e->pkbuf,
+                    "Authentication Failure") != OGS_OK)
+                break;
             authentication_failure_parameter = &authentication_failure->
                 authentication_failure_parameter;
             ogs_assert(authentication_failure_parameter);
@@ -2941,6 +2948,13 @@ void gmm_state_security_mode(ogs_fsm_t *s, amf_event_t *e)
             gmm_security_mode_completed(s, amf_ue);
             break;
         case OGS_NAS_5GS_SECURITY_MODE_REJECT:
+            /* presec D10: ignore a Security Mode Reject without a valid tag */
+            if (presec_amf_check_ul_reject(amf_ue,
+                    nas_message->gmm.security_mode_reject.presencemask &
+                    OGS_NAS_5GS_SECURITY_MODE_REJECT_PRESEC_REJECT_AUTH_PRESENT,
+                    &nas_message->gmm.security_mode_reject.presec_reject_auth,
+                    e->pkbuf, "Security Mode Reject") != OGS_OK)
+                break;
             ogs_warn("[%s] Security mode reject : Cause[%d]",
                     amf_ue->supi,
                     nas_message->gmm.security_mode_reject.gmm_cause);

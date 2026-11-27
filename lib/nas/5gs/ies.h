@@ -209,6 +209,7 @@ int ogs_nas_5gs_decode_presec_transcript_hash(ogs_nas_presec_transcript_hash_t *
 int ogs_nas_5gs_decode_presec_mode_indicator(ogs_nas_presec_mode_indicator_t *presec_mode_indicator, ogs_pkbuf_t *pkbuf);
 int ogs_nas_5gs_decode_presec_signature(ogs_nas_presec_signature_t *presec_signature, ogs_pkbuf_t *pkbuf);
 int ogs_nas_5gs_decode_presec_auth_tag(ogs_nas_presec_auth_tag_t *presec_auth_tag, ogs_pkbuf_t *pkbuf);
+int ogs_nas_5gs_decode_presec_reject_auth(ogs_nas_presec_reject_auth_t *presec_reject_auth, ogs_pkbuf_t *pkbuf);
 
 int ogs_nas_5gs_encode_additional_information(ogs_pkbuf_t *pkbuf, ogs_nas_additional_information_t *additional_information);
 int ogs_nas_5gs_encode_service_level_aa_container(ogs_pkbuf_t *pkbuf, ogs_nas_service_level_aa_container_t *service_level_aa_container);
@@ -374,6 +375,7 @@ int ogs_nas_5gs_encode_presec_transcript_hash(ogs_pkbuf_t *pkbuf, ogs_nas_presec
 int ogs_nas_5gs_encode_presec_mode_indicator(ogs_pkbuf_t *pkbuf, ogs_nas_presec_mode_indicator_t *presec_mode_indicator);
 int ogs_nas_5gs_encode_presec_signature(ogs_pkbuf_t *pkbuf, ogs_nas_presec_signature_t *presec_signature);
 int ogs_nas_5gs_encode_presec_auth_tag(ogs_pkbuf_t *pkbuf, ogs_nas_presec_auth_tag_t *presec_auth_tag);
+int ogs_nas_5gs_encode_presec_reject_auth(ogs_pkbuf_t *pkbuf, ogs_nas_presec_reject_auth_t *presec_reject_auth);
 
 #ifdef __cplusplus
 }

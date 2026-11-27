@@ -13,8 +13,54 @@ void presec_amf_erase(presec_amf_ue_t *s)
 
 void presec_amf_fail(presec_amf_ue_t *s)
 {
+    uint8_t mode = s->rej_mode;
+    uint8_t th[PRESEC_HASH_LEN], key[PRESEC_KEY_LEN];
+
+    memcpy(th, s->rej_th, sizeof(th));
+    memcpy(key, s->rej_key, sizeof(key));
     presec_cleanse(s, sizeof(*s));
     s->stage = PRESEC_AMF_FAILED;
+    s->rej_mode = mode;
+    memcpy(s->rej_th, th, sizeof(th));
+    memcpy(s->rej_key, key, sizeof(key));
+    presec_cleanse(th, sizeof(th));
+    presec_cleanse(key, sizeof(key));
+}
+
+int presec_amf_reject_auth(presec_amf_ue_t *s,
+        const uint8_t sk_amf_sig[PRESEC_SIG_SK_LEN],
+        const uint8_t *r, size_t r_len, uint8_t out[PRESEC_SIG_LEN],
+        size_t *out_len)
+{
+    int rc = -1;
+
+    if (s->rej_mode == PRESEC_AMF_REJ_SIG) {
+        rc = presec_nas_reject_sign(sk_amf_sig, s->rej_th, r, r_len, out);
+        *out_len = PRESEC_SIG_LEN;
+    } else if (s->rej_mode == PRESEC_AMF_REJ_MAC) {
+        rc = presec_nas_reject_mac(s->rej_key, 0, s->rej_th, r, r_len, out);
+        *out_len = PRESEC_TAG_LEN;
+    }
+    /* single use: a reject ends the procedure */
+    s->rej_mode = PRESEC_AMF_REJ_NONE;
+    presec_cleanse(s->rej_th, sizeof(s->rej_th));
+    presec_cleanse(s->rej_key, sizeof(s->rej_key));
+    return rc;
+}
+
+int presec_amf_verify_ul_reject(const presec_amf_ue_t *s,
+        const uint8_t *r, size_t r_len, const uint8_t *val, size_t val_len)
+{
+    uint8_t tag[PRESEC_TAG_LEN];
+    int ok;
+
+    if (s->rej_mode != PRESEC_AMF_REJ_MAC || !val || val_len != PRESEC_TAG_LEN)
+        return 0;
+    if (presec_nas_reject_mac(s->rej_key, 1, s->rej_th, r, r_len, tag) != 0)
+        return 0;
+    ok = presec_ct_equal(tag, val, PRESEC_TAG_LEN);
+    presec_cleanse(tag, sizeof(tag));
+    return ok;
 }
 
 int presec_amf_regreq(presec_amf_ue_t *s,
@@ -25,13 +71,16 @@ int presec_amf_regreq(presec_amf_ue_t *s,
         const uint8_t *m0, size_t m0_len, const char **why)
 {
     presec_amf_erase(s);
-    if (!presec_ct_equal(th0_ue, th0_gnb, PRESEC_HASH_LEN)) {
-        *why = "TH0 mismatch (UE TH0 != TH0_gNB)";
+    /* TH1 over M0 with the UE's own TH0: also protects the reject (D10) */
+    if (presec_th_next(m0, m0_len, th0_ue, s->th) != 0) {
+        *why = "crypto failure (TH1)";
         presec_amf_fail(s);
         return -1;
     }
-    if (presec_th_next(m0, m0_len, th0_ue, s->th) != 0) {
-        *why = "crypto failure (TH1)";
+    s->rej_mode = PRESEC_AMF_REJ_SIG;
+    memcpy(s->rej_th, s->th, PRESEC_HASH_LEN);
+    if (!presec_ct_equal(th0_ue, th0_gnb, PRESEC_HASH_LEN)) {
+        *why = "TH0 mismatch (UE TH0 != TH0_gNB)";
         presec_amf_fail(s);
         return -1;
     }
@@ -88,6 +137,9 @@ int presec_amf_authreq_sign(presec_amf_ue_t *s,
         return -1;
     }
     memcpy(s->th, th2, PRESEC_HASH_LEN);
+    s->rej_mode = PRESEC_AMF_REJ_MAC;
+    memcpy(s->rej_th, th2, PRESEC_HASH_LEN);
+    memcpy(s->rej_key, s->kprenas, PRESEC_KEY_LEN);
     s->stage = PRESEC_AMF_M1_SENT;
     return 0;
 }
@@ -167,6 +219,9 @@ int presec_amf_reg_accept(presec_amf_ue_t *s,
     presec_cleanse(s->kprenas, sizeof(s->kprenas)); /* 4.14 */
     presec_cleanse(s->kseaf, sizeof(s->kseaf));
     s->kseaf_set = false;
+    s->rej_mode = PRESEC_AMF_REJ_NONE; /* NAS security is active from here */
+    presec_cleanse(s->rej_th, sizeof(s->rej_th));
+    presec_cleanse(s->rej_key, sizeof(s->rej_key));
     if (!ok) {
         presec_amf_fail(s);
         return -1;

@@ -551,6 +551,36 @@ int ogs_nas_5gs_decode_registration_request(ogs_nas_5gs_message_t *message, ogs_
             registration_request->presencemask |= OGS_NAS_5GS_REGISTRATION_REQUEST_REQUESTED_LP_WUSPS_ASSISTANCE_INFORMATION_PRESENT;
             decoded += size;
             break;
+        case OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_PUBLIC_KEY_TYPE:
+            size = ogs_nas_5gs_decode_presec_public_key(&registration_request->presec_ue_nas_public_key, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_public_key() failed");
+               return size;
+            }
+
+            registration_request->presencemask |= OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_PUBLIC_KEY_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_NONCE_TYPE:
+            size = ogs_nas_5gs_decode_presec_nonce(&registration_request->presec_ue_nas_nonce, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_nonce() failed");
+               return size;
+            }
+
+            registration_request->presencemask |= OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_NONCE_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_TH0_TYPE:
+            size = ogs_nas_5gs_decode_presec_transcript_hash(&registration_request->presec_th0, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_transcript_hash() failed");
+               return size;
+            }
+
+            registration_request->presencemask |= OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_TH0_PRESENT;
+            decoded += size;
+            break;
         default:
             ogs_error("Unknown type(0x%x) or not implemented\n", type);
             break;
@@ -2619,6 +2649,46 @@ int ogs_nas_5gs_decode_authentication_request(ogs_nas_5gs_message_t *message, og
             authentication_request->presencemask |= OGS_NAS_5GS_AUTHENTICATION_REQUEST_EAP_MESSAGE_PRESENT;
             decoded += size;
             break;
+        case OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_MODE_INDICATOR_TYPE:
+            size = ogs_nas_5gs_decode_presec_mode_indicator(&authentication_request->presec_mode_indicator, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_mode_indicator() failed");
+               return size;
+            }
+
+            authentication_request->presencemask |= OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_MODE_INDICATOR_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_PUBLIC_KEY_TYPE:
+            size = ogs_nas_5gs_decode_presec_public_key(&authentication_request->presec_amf_nas_public_key, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_public_key() failed");
+               return size;
+            }
+
+            authentication_request->presencemask |= OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_PUBLIC_KEY_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_NONCE_TYPE:
+            size = ogs_nas_5gs_decode_presec_nonce(&authentication_request->presec_amf_nas_nonce, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_nonce() failed");
+               return size;
+            }
+
+            authentication_request->presencemask |= OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_NONCE_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_SIGNATURE_TYPE:
+            size = ogs_nas_5gs_decode_presec_signature(&authentication_request->presec_signature, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_signature() failed");
+               return size;
+            }
+
+            authentication_request->presencemask |= OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_SIGNATURE_PRESENT;
+            decoded += size;
+            break;
         default:
             ogs_error("Unknown type(0x%x) or not implemented\n", type);
             break;
@@ -2666,6 +2736,16 @@ int ogs_nas_5gs_decode_authentication_response(ogs_nas_5gs_message_t *message, o
             }
 
             authentication_response->presencemask |= OGS_NAS_5GS_AUTHENTICATION_RESPONSE_EAP_MESSAGE_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_5GS_AUTHENTICATION_RESPONSE_PRESEC_AUTH_TAG_TYPE:
+            size = ogs_nas_5gs_decode_presec_auth_tag(&authentication_response->presec_auth_tag, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_5gs_decode_presec_auth_tag() failed");
+               return size;
+            }
+
+            authentication_response->presencemask |= OGS_NAS_5GS_AUTHENTICATION_RESPONSE_PRESEC_AUTH_TAG_PRESENT;
             decoded += size;
             break;
         default:

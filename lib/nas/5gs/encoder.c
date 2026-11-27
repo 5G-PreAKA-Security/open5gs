@@ -511,6 +511,36 @@ int ogs_nas_5gs_encode_registration_request(ogs_pkbuf_t *pkbuf, ogs_nas_5gs_mess
         encoded += size;
     }
 
+    if (registration_request->presencemask & OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_PUBLIC_KEY_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_PUBLIC_KEY_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_public_key(pkbuf, &registration_request->presec_ue_nas_public_key);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (registration_request->presencemask & OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_NONCE_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_NONCE_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_nonce(pkbuf, &registration_request->presec_ue_nas_nonce);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (registration_request->presencemask & OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_TH0_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_TH0_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_transcript_hash(pkbuf, &registration_request->presec_th0);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
     return encoded;
 }
 
@@ -2303,6 +2333,46 @@ int ogs_nas_5gs_encode_authentication_request(ogs_pkbuf_t *pkbuf, ogs_nas_5gs_me
         encoded += size;
     }
 
+    if (authentication_request->presencemask & OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_MODE_INDICATOR_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_MODE_INDICATOR_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_mode_indicator(pkbuf, &authentication_request->presec_mode_indicator);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (authentication_request->presencemask & OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_PUBLIC_KEY_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_PUBLIC_KEY_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_public_key(pkbuf, &authentication_request->presec_amf_nas_public_key);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (authentication_request->presencemask & OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_NONCE_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_NONCE_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_nonce(pkbuf, &authentication_request->presec_amf_nas_nonce);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (authentication_request->presencemask & OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_SIGNATURE_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_SIGNATURE_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_signature(pkbuf, &authentication_request->presec_signature);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
     return encoded;
 }
 
@@ -2330,6 +2400,16 @@ int ogs_nas_5gs_encode_authentication_response(ogs_pkbuf_t *pkbuf, ogs_nas_5gs_m
         encoded += size;
 
         size = ogs_nas_5gs_encode_eap_message(pkbuf, &authentication_response->eap_message);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (authentication_response->presencemask & OGS_NAS_5GS_AUTHENTICATION_RESPONSE_PRESEC_AUTH_TAG_PRESENT) {
+        size = ogs_nas_5gs_encode_optional_type(pkbuf, OGS_NAS_5GS_AUTHENTICATION_RESPONSE_PRESEC_AUTH_TAG_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_5gs_encode_presec_auth_tag(pkbuf, &authentication_response->presec_auth_tag);
         ogs_assert(size >= 0);
         encoded += size;
     }

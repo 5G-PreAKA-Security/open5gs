@@ -7,3 +7,11 @@ testpresec_exe = executable('presec-vectors',
     dependencies : libpresec_dep)
 
 test('presec-vectors', testpresec_exe, is_parallel : false, suite: 'presec')
+
+# T4: generated 5GMM codec handles the presec NAS IEs (round-trip with the vector messages)
+testpresec_nas_exe = executable('presec-nas-codec',
+    sources : files('presec_nas_codec_test.c', 'presec_vectors.h'),
+    include_directories : [include_directories('.'), srcinc],
+    dependencies : libnas_5gs_dep)
+
+test('presec-nas-codec', testpresec_nas_exe, is_parallel : false, suite: 'presec')

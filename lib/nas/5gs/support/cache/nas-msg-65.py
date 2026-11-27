@@ -44,4 +44,8 @@ ies.append({ "iei" : "3C", "value" : "Unavailability information", "type" : "Una
 ies.append({ "iei" : "3F", "value" : "Non-3GPP path switching information", "type" : "Non-3GPP path switching information", "reference" : "9.11.3.102", "presence" : "O", "format" : "TLV", "length" : "3"})
 ies.append({ "iei" : "56", "value" : "AUN3 indication", "type" : "AUN3 indication", "reference" : "9.11.3.104", "presence" : "O", "format" : "TLV", "length" : "3"})
 ies.append({ "iei" : "64", "value" : "Requested LP-WUSPS assistance information", "type" : "LP-WUSPS assistance information", "reference" : "9.11.3.111", "presence" : "O", "format" : "TLV", "length" : "3"})
+# presec (V13) IEs, not in TS 24.501; kept last
+ies.append({ "iei" : "7C", "value" : "PreSec UE NAS public key", "type" : "PreSec public key", "reference" : "PRESEC.1", "presence" : "O", "format" : "TLV-E", "length" : "35"})
+ies.append({ "iei" : "7D", "value" : "PreSec UE NAS nonce", "type" : "PreSec nonce", "reference" : "PRESEC.2", "presence" : "O", "format" : "TLV-E", "length" : "19"})
+ies.append({ "iei" : "7E", "value" : "PreSec TH0", "type" : "PreSec transcript hash", "reference" : "PRESEC.3", "presence" : "O", "format" : "TLV-E", "length" : "35"})
 msg_list[key]["ies"] = ies

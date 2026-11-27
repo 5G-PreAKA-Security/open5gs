@@ -160,6 +160,9 @@ typedef struct ogs_nas_5gs_security_header_s {
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_NON_3GPP_PATH_SWITCHING_INFORMATION_PRESENT ((uint64_t)1<<40)
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_AUN3_INDICATION_PRESENT ((uint64_t)1<<41)
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_REQUESTED_LP_WUSPS_ASSISTANCE_INFORMATION_PRESENT ((uint64_t)1<<42)
+#define OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_PUBLIC_KEY_PRESENT ((uint64_t)1<<43)
+#define OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_NONCE_PRESENT ((uint64_t)1<<44)
+#define OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_TH0_PRESENT ((uint64_t)1<<45)
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_NON_CURRENT_NATIVE_NAS_KEY_SET_IDENTIFIER_TYPE 0xC0
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_5GMM_CAPABILITY_TYPE 0x10
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_UE_SECURITY_CAPABILITY_TYPE 0x2E
@@ -203,6 +206,9 @@ typedef struct ogs_nas_5gs_security_header_s {
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_NON_3GPP_PATH_SWITCHING_INFORMATION_TYPE 0x3F
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_AUN3_INDICATION_TYPE 0x56
 #define OGS_NAS_5GS_REGISTRATION_REQUEST_REQUESTED_LP_WUSPS_ASSISTANCE_INFORMATION_TYPE 0x64
+#define OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_PUBLIC_KEY_TYPE 0x7C
+#define OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_NONCE_TYPE 0x7D
+#define OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_TH0_TYPE 0x7E
 
 typedef struct ogs_nas_5gs_registration_request_s {
     /* Mandatory fields */
@@ -254,6 +260,9 @@ typedef struct ogs_nas_5gs_registration_request_s {
     ogs_nas_non_3gpp_path_switching_information_t non_3gpp_path_switching_information;
     ogs_nas_aun3_indication_t aun3_indication;
     ogs_nas_lp_wusps_assistance_information_t requested_lp_wusps_assistance_information;
+    ogs_nas_presec_public_key_t presec_ue_nas_public_key;
+    ogs_nas_presec_nonce_t presec_ue_nas_nonce;
+    ogs_nas_presec_transcript_hash_t presec_th0;
 } ogs_nas_5gs_registration_request_t;
 
 
@@ -868,9 +877,17 @@ typedef struct ogs_nas_5gs_configuration_update_command_s {
 #define OGS_NAS_5GS_AUTHENTICATION_REQUEST_AUTHENTICATION_PARAMETER_RAND_PRESENT ((uint64_t)1<<0)
 #define OGS_NAS_5GS_AUTHENTICATION_REQUEST_AUTHENTICATION_PARAMETER_AUTN_PRESENT ((uint64_t)1<<1)
 #define OGS_NAS_5GS_AUTHENTICATION_REQUEST_EAP_MESSAGE_PRESENT ((uint64_t)1<<2)
+#define OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_MODE_INDICATOR_PRESENT ((uint64_t)1<<3)
+#define OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_PUBLIC_KEY_PRESENT ((uint64_t)1<<4)
+#define OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_NONCE_PRESENT ((uint64_t)1<<5)
+#define OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_SIGNATURE_PRESENT ((uint64_t)1<<6)
 #define OGS_NAS_5GS_AUTHENTICATION_REQUEST_AUTHENTICATION_PARAMETER_RAND_TYPE 0x21
 #define OGS_NAS_5GS_AUTHENTICATION_REQUEST_AUTHENTICATION_PARAMETER_AUTN_TYPE 0x20
 #define OGS_NAS_5GS_AUTHENTICATION_REQUEST_EAP_MESSAGE_TYPE 0x78
+#define OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_MODE_INDICATOR_TYPE 0x7A
+#define OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_PUBLIC_KEY_TYPE 0x7C
+#define OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_NONCE_TYPE 0x7D
+#define OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_SIGNATURE_TYPE 0x7F
 
 typedef struct ogs_nas_5gs_authentication_request_s {
     /* Mandatory fields */
@@ -882,6 +899,10 @@ typedef struct ogs_nas_5gs_authentication_request_s {
     ogs_nas_authentication_parameter_rand_t authentication_parameter_rand;
     ogs_nas_authentication_parameter_autn_t authentication_parameter_autn;
     ogs_nas_eap_message_t eap_message;
+    ogs_nas_presec_mode_indicator_t presec_mode_indicator;
+    ogs_nas_presec_public_key_t presec_amf_nas_public_key;
+    ogs_nas_presec_nonce_t presec_amf_nas_nonce;
+    ogs_nas_presec_signature_t presec_signature;
 } ogs_nas_5gs_authentication_request_t;
 
 
@@ -890,8 +911,10 @@ typedef struct ogs_nas_5gs_authentication_request_s {
  ******************************************************/
 #define OGS_NAS_5GS_AUTHENTICATION_RESPONSE_AUTHENTICATION_RESPONSE_PARAMETER_PRESENT ((uint64_t)1<<0)
 #define OGS_NAS_5GS_AUTHENTICATION_RESPONSE_EAP_MESSAGE_PRESENT ((uint64_t)1<<1)
+#define OGS_NAS_5GS_AUTHENTICATION_RESPONSE_PRESEC_AUTH_TAG_PRESENT ((uint64_t)1<<2)
 #define OGS_NAS_5GS_AUTHENTICATION_RESPONSE_AUTHENTICATION_RESPONSE_PARAMETER_TYPE 0x2D
 #define OGS_NAS_5GS_AUTHENTICATION_RESPONSE_EAP_MESSAGE_TYPE 0x78
+#define OGS_NAS_5GS_AUTHENTICATION_RESPONSE_PRESEC_AUTH_TAG_TYPE 0x7F
 
 typedef struct ogs_nas_5gs_authentication_response_s {
 
@@ -899,6 +922,7 @@ typedef struct ogs_nas_5gs_authentication_response_s {
     uint64_t presencemask;
     ogs_nas_authentication_response_parameter_t authentication_response_parameter;
     ogs_nas_eap_message_t eap_message;
+    ogs_nas_presec_auth_tag_t presec_auth_tag;
 } ogs_nas_5gs_authentication_response_t;
 
 

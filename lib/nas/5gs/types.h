@@ -1366,6 +1366,53 @@ typedef struct ogs_nas_non_3gpp_device_information_s {
     void *buffer;
 } __attribute__ ((packed)) ogs_nas_non_3gpp_device_information_t;
 
+/*
+ * presec (V13) IEs - not part of TS 24.501. All TLV-E, generic length/buffer
+ * like other TLV-E IEs; value lengths are checked by the AMF presec logic.
+ */
+
+/* PRESEC.1 PreSec public key (X25519, 32 B)
+ * O TLV-E 35 */
+typedef struct ogs_nas_presec_public_key_s {
+    uint16_t length;
+    void *buffer;
+} __attribute__ ((packed)) ogs_nas_presec_public_key_t;
+
+/* PRESEC.2 PreSec nonce (16 B)
+ * O TLV-E 19 */
+typedef struct ogs_nas_presec_nonce_s {
+    uint16_t length;
+    void *buffer;
+} __attribute__ ((packed)) ogs_nas_presec_nonce_t;
+
+/* PRESEC.3 PreSec transcript hash TH0 (32 B)
+ * O TLV-E 35 */
+typedef struct ogs_nas_presec_transcript_hash_s {
+    uint16_t length;
+    void *buffer;
+} __attribute__ ((packed)) ogs_nas_presec_transcript_hash_t;
+
+/* PRESEC.4 PreSec mode indicator (1 B, 0x01 = Bootstrap)
+ * O TLV-E 4 */
+typedef struct ogs_nas_presec_mode_indicator_s {
+    uint16_t length;
+    void *buffer;
+} __attribute__ ((packed)) ogs_nas_presec_mode_indicator_t;
+
+/* PRESEC.5 PreSec signature (Ed25519, 64 B)
+ * O TLV-E 67 */
+typedef struct ogs_nas_presec_signature_s {
+    uint16_t length;
+    void *buffer;
+} __attribute__ ((packed)) ogs_nas_presec_signature_t;
+
+/* PRESEC.6 PreSec auth tag (HMAC-SHA-256/16)
+ * O TLV-E 19 */
+typedef struct ogs_nas_presec_auth_tag_s {
+    uint16_t length;
+    void *buffer;
+} __attribute__ ((packed)) ogs_nas_presec_auth_tag_t;
+
 #ifdef __cplusplus
 }
 #endif

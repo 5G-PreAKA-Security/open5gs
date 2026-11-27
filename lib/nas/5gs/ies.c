@@ -7064,3 +7064,321 @@ int ogs_nas_5gs_encode_maximum_number_of_supported_packet_filters(ogs_pkbuf_t *p
     return size;
 }
 
+/* PRESEC.1 PreSec public key
+ * O TLV-E 35 */
+int ogs_nas_5gs_decode_presec_public_key(ogs_nas_presec_public_key_t *presec_public_key, ogs_pkbuf_t *pkbuf)
+{
+    int size = 0;
+    ogs_nas_presec_public_key_t *source = NULL;
+
+    if (pkbuf->len < 2) {
+       ogs_error("Not enough pkbuf [len:%d]", pkbuf->len);
+       return -1;
+    }
+
+    source = (ogs_nas_presec_public_key_t *)pkbuf->data;
+
+    presec_public_key->length = be16toh(source->length);
+    size = presec_public_key->length + sizeof(presec_public_key->length);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    presec_public_key->buffer = pkbuf->data - size + sizeof(presec_public_key->length);
+
+    ogs_trace("  PRESEC_PUBLIC_KEY - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, (void*)presec_public_key->buffer, presec_public_key->length);
+
+    return size;
+}
+
+int ogs_nas_5gs_encode_presec_public_key(ogs_pkbuf_t *pkbuf, ogs_nas_presec_public_key_t *presec_public_key)
+{
+    int size = 0;
+    int target;
+
+    ogs_assert(presec_public_key);
+    ogs_assert(presec_public_key->buffer);
+
+    size = sizeof(presec_public_key->length);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    target = htobe16(presec_public_key->length);
+    memcpy(pkbuf->data - size, &target, size);
+
+    size = presec_public_key->length;
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, presec_public_key->buffer, size);
+
+    ogs_trace("  PRESEC_PUBLIC_KEY - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return presec_public_key->length + sizeof(presec_public_key->length);
+}
+
+/* PRESEC.2 PreSec nonce
+ * O TLV-E 19 */
+int ogs_nas_5gs_decode_presec_nonce(ogs_nas_presec_nonce_t *presec_nonce, ogs_pkbuf_t *pkbuf)
+{
+    int size = 0;
+    ogs_nas_presec_nonce_t *source = NULL;
+
+    if (pkbuf->len < 2) {
+       ogs_error("Not enough pkbuf [len:%d]", pkbuf->len);
+       return -1;
+    }
+
+    source = (ogs_nas_presec_nonce_t *)pkbuf->data;
+
+    presec_nonce->length = be16toh(source->length);
+    size = presec_nonce->length + sizeof(presec_nonce->length);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    presec_nonce->buffer = pkbuf->data - size + sizeof(presec_nonce->length);
+
+    ogs_trace("  PRESEC_NONCE - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, (void*)presec_nonce->buffer, presec_nonce->length);
+
+    return size;
+}
+
+int ogs_nas_5gs_encode_presec_nonce(ogs_pkbuf_t *pkbuf, ogs_nas_presec_nonce_t *presec_nonce)
+{
+    int size = 0;
+    int target;
+
+    ogs_assert(presec_nonce);
+    ogs_assert(presec_nonce->buffer);
+
+    size = sizeof(presec_nonce->length);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    target = htobe16(presec_nonce->length);
+    memcpy(pkbuf->data - size, &target, size);
+
+    size = presec_nonce->length;
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, presec_nonce->buffer, size);
+
+    ogs_trace("  PRESEC_NONCE - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return presec_nonce->length + sizeof(presec_nonce->length);
+}
+
+/* PRESEC.3 PreSec transcript hash
+ * O TLV-E 35 */
+int ogs_nas_5gs_decode_presec_transcript_hash(ogs_nas_presec_transcript_hash_t *presec_transcript_hash, ogs_pkbuf_t *pkbuf)
+{
+    int size = 0;
+    ogs_nas_presec_transcript_hash_t *source = NULL;
+
+    if (pkbuf->len < 2) {
+       ogs_error("Not enough pkbuf [len:%d]", pkbuf->len);
+       return -1;
+    }
+
+    source = (ogs_nas_presec_transcript_hash_t *)pkbuf->data;
+
+    presec_transcript_hash->length = be16toh(source->length);
+    size = presec_transcript_hash->length + sizeof(presec_transcript_hash->length);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    presec_transcript_hash->buffer = pkbuf->data - size + sizeof(presec_transcript_hash->length);
+
+    ogs_trace("  PRESEC_TRANSCRIPT_HASH - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, (void*)presec_transcript_hash->buffer, presec_transcript_hash->length);
+
+    return size;
+}
+
+int ogs_nas_5gs_encode_presec_transcript_hash(ogs_pkbuf_t *pkbuf, ogs_nas_presec_transcript_hash_t *presec_transcript_hash)
+{
+    int size = 0;
+    int target;
+
+    ogs_assert(presec_transcript_hash);
+    ogs_assert(presec_transcript_hash->buffer);
+
+    size = sizeof(presec_transcript_hash->length);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    target = htobe16(presec_transcript_hash->length);
+    memcpy(pkbuf->data - size, &target, size);
+
+    size = presec_transcript_hash->length;
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, presec_transcript_hash->buffer, size);
+
+    ogs_trace("  PRESEC_TRANSCRIPT_HASH - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return presec_transcript_hash->length + sizeof(presec_transcript_hash->length);
+}
+
+/* PRESEC.4 PreSec mode indicator
+ * O TLV-E 4 */
+int ogs_nas_5gs_decode_presec_mode_indicator(ogs_nas_presec_mode_indicator_t *presec_mode_indicator, ogs_pkbuf_t *pkbuf)
+{
+    int size = 0;
+    ogs_nas_presec_mode_indicator_t *source = NULL;
+
+    if (pkbuf->len < 2) {
+       ogs_error("Not enough pkbuf [len:%d]", pkbuf->len);
+       return -1;
+    }
+
+    source = (ogs_nas_presec_mode_indicator_t *)pkbuf->data;
+
+    presec_mode_indicator->length = be16toh(source->length);
+    size = presec_mode_indicator->length + sizeof(presec_mode_indicator->length);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    presec_mode_indicator->buffer = pkbuf->data - size + sizeof(presec_mode_indicator->length);
+
+    ogs_trace("  PRESEC_MODE_INDICATOR - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, (void*)presec_mode_indicator->buffer, presec_mode_indicator->length);
+
+    return size;
+}
+
+int ogs_nas_5gs_encode_presec_mode_indicator(ogs_pkbuf_t *pkbuf, ogs_nas_presec_mode_indicator_t *presec_mode_indicator)
+{
+    int size = 0;
+    int target;
+
+    ogs_assert(presec_mode_indicator);
+    ogs_assert(presec_mode_indicator->buffer);
+
+    size = sizeof(presec_mode_indicator->length);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    target = htobe16(presec_mode_indicator->length);
+    memcpy(pkbuf->data - size, &target, size);
+
+    size = presec_mode_indicator->length;
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, presec_mode_indicator->buffer, size);
+
+    ogs_trace("  PRESEC_MODE_INDICATOR - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return presec_mode_indicator->length + sizeof(presec_mode_indicator->length);
+}
+
+/* PRESEC.5 PreSec signature
+ * O TLV-E 67 */
+int ogs_nas_5gs_decode_presec_signature(ogs_nas_presec_signature_t *presec_signature, ogs_pkbuf_t *pkbuf)
+{
+    int size = 0;
+    ogs_nas_presec_signature_t *source = NULL;
+
+    if (pkbuf->len < 2) {
+       ogs_error("Not enough pkbuf [len:%d]", pkbuf->len);
+       return -1;
+    }
+
+    source = (ogs_nas_presec_signature_t *)pkbuf->data;
+
+    presec_signature->length = be16toh(source->length);
+    size = presec_signature->length + sizeof(presec_signature->length);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    presec_signature->buffer = pkbuf->data - size + sizeof(presec_signature->length);
+
+    ogs_trace("  PRESEC_SIGNATURE - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, (void*)presec_signature->buffer, presec_signature->length);
+
+    return size;
+}
+
+int ogs_nas_5gs_encode_presec_signature(ogs_pkbuf_t *pkbuf, ogs_nas_presec_signature_t *presec_signature)
+{
+    int size = 0;
+    int target;
+
+    ogs_assert(presec_signature);
+    ogs_assert(presec_signature->buffer);
+
+    size = sizeof(presec_signature->length);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    target = htobe16(presec_signature->length);
+    memcpy(pkbuf->data - size, &target, size);
+
+    size = presec_signature->length;
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, presec_signature->buffer, size);
+
+    ogs_trace("  PRESEC_SIGNATURE - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return presec_signature->length + sizeof(presec_signature->length);
+}
+
+/* PRESEC.6 PreSec auth tag
+ * O TLV-E 19 */
+int ogs_nas_5gs_decode_presec_auth_tag(ogs_nas_presec_auth_tag_t *presec_auth_tag, ogs_pkbuf_t *pkbuf)
+{
+    int size = 0;
+    ogs_nas_presec_auth_tag_t *source = NULL;
+
+    if (pkbuf->len < 2) {
+       ogs_error("Not enough pkbuf [len:%d]", pkbuf->len);
+       return -1;
+    }
+
+    source = (ogs_nas_presec_auth_tag_t *)pkbuf->data;
+
+    presec_auth_tag->length = be16toh(source->length);
+    size = presec_auth_tag->length + sizeof(presec_auth_tag->length);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    presec_auth_tag->buffer = pkbuf->data - size + sizeof(presec_auth_tag->length);
+
+    ogs_trace("  PRESEC_AUTH_TAG - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, (void*)presec_auth_tag->buffer, presec_auth_tag->length);
+
+    return size;
+}
+
+int ogs_nas_5gs_encode_presec_auth_tag(ogs_pkbuf_t *pkbuf, ogs_nas_presec_auth_tag_t *presec_auth_tag)
+{
+    int size = 0;
+    int target;
+
+    ogs_assert(presec_auth_tag);
+    ogs_assert(presec_auth_tag->buffer);
+
+    size = sizeof(presec_auth_tag->length);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    target = htobe16(presec_auth_tag->length);
+    memcpy(pkbuf->data - size, &target, size);
+
+    size = presec_auth_tag->length;
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, presec_auth_tag->buffer, size);
+
+    ogs_trace("  PRESEC_AUTH_TAG - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return presec_auth_tag->length + sizeof(presec_auth_tag->length);
+}
+

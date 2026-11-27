@@ -104,12 +104,24 @@ ogs_nas_5gmm_cause_t gmm_handle_registration_request(amf_ue_t *amf_ue,
      *   - EPS NAS message container.
      */
 
+    /*
+     * presec (V13): pk_ue_eph_nas, nonce_ue_nas and TH0 are sent in the
+     * plain initial Registration Request by design, so they are cleartext
+     * IEs here (deviation from TS 24.501 4.4.6, PLAN D9). They are accepted
+     * whatever the AMF presec setting; only the presec behaviour is flagged.
+     */
+#define OGS_REGISTRATION_PRESEC_CLEARTEXT_PRESENT \
+        (OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_PUBLIC_KEY_PRESENT| \
+        OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_NONCE_PRESENT| \
+        OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_TH0_PRESENT)
+
 #define OGS_REGISTRATION_CLEARTEXT_PRESENT \
         (OGS_NAS_5GS_REGISTRATION_REQUEST_UE_SECURITY_CAPABILITY_PRESENT| \
         OGS_NAS_5GS_REGISTRATION_REQUEST_UE_STATUS_PRESENT| \
         OGS_NAS_5GS_REGISTRATION_REQUEST_EPS_NAS_MESSAGE_CONTAINER_PRESENT| \
         OGS_NAS_5GS_REGISTRATION_REQUEST_NAS_MESSAGE_CONTAINER_PRESENT| \
-        OGS_NAS_5GS_REGISTRATION_REQUEST_ADDITIONAL_GUTI_PRESENT)
+        OGS_NAS_5GS_REGISTRATION_REQUEST_ADDITIONAL_GUTI_PRESENT| \
+        OGS_REGISTRATION_PRESEC_CLEARTEXT_PRESENT)
 
     if (ngap_code == NGAP_ProcedureCode_id_InitialUEMessage &&
         registration_request->presencemask &

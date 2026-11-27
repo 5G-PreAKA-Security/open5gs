@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "presec-amf.h"
 #include "sbi-path.h"
 #include "ngap-path.h"
 #include "metrics.h"
@@ -54,6 +55,9 @@ int amf_initialize(void)
     if (rv != OGS_OK) return rv;
 
     rv = amf_context_parse_config();
+    if (rv != OGS_OK) return rv;
+
+    rv = presec_amf_init(); /* presec (V13): fail closed on a bad key */
     if (rv != OGS_OK) return rv;
 
     rv = amf_context_nf_info();

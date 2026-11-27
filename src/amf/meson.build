@@ -58,6 +58,8 @@ libamf_sources = files('''
 
     gmm-build.c
     gmm-handler.c
+    presec-amf.c
+    presec-amf-core.c
     nas-path.c
     gmm-sm.c
 

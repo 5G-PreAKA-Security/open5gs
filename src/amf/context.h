@@ -29,6 +29,7 @@
 #include "amf-sm.h"
 #include "timer.h"
 #include "metrics.h"
+#include "presec-amf-core.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -137,6 +138,14 @@ typedef struct amf_context_s {
         ogs_eir_action_e missing_pei_action;
     } eir;
 
+
+    /* presec (V13): amf.presec { enabled, sk_sig_file } */
+    struct {
+        bool enabled;
+        const char *sk_sig_file;
+        uint8_t sk_sig[PRESEC_SIG_SK_LEN];
+        uint8_t pk_sig[PRESEC_SIG_PK_LEN];
+    } presec;
 } amf_context_t;
 
 typedef struct amf_gnb_s {
@@ -413,6 +422,9 @@ struct amf_ue_s {
     ogs_5gs_tai_t   nr_tai;
     ogs_nr_cgi_t    nr_cgi;
     uint8_t         nr_cgi_gnb_id_length;
+
+    /* presec (V13) NAS bootstrap state (OFF = standard) */
+    presec_amf_ue_t presec;
     ogs_time_t      ue_location_timestamp;
     ogs_plmn_id_t   last_visited_plmn_id;
     ogs_nas_ue_usage_setting_t ue_usage_setting;

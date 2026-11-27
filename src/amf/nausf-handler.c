@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "presec-amf.h"
 #include "nausf-handler.h"
 #include "nas-path.h"
 
@@ -221,6 +222,7 @@ int amf_nausf_auth_handle_authenticate_confirmation(
 
         ogs_kdf_kamf(amf_ue->supi, amf_ue->abba, amf_ue->abba_len,
                 kseaf, amf_ue->kamf);
+        presec_amf_on_kseaf(amf_ue, kseaf); /* presec 4.14 AKA_Binding */
 
         return OGS_OK;
 

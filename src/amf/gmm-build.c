@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "presec-amf.h"
 #include "nas-security.h"
 #include "gmm-build.h"
 #include "amf-sm.h"
@@ -385,6 +386,10 @@ ogs_pkbuf_t *gmm_build_authentication_request(amf_ue_t *amf_ue)
             amf_ue->autn, OGS_AUTN_LEN);
     authentication_request->authentication_parameter_autn.length =
             OGS_AUTN_LEN;
+
+    /* presec 4.9: mode, pk_amf_eph_nas, nonce_amf_nas, Sig_AMF_NAS (last) */
+    if (amf_ue->presec.stage != PRESEC_AMF_OFF)
+        return presec_amf_build_authentication_request(amf_ue, &message);
 
     return ogs_nas_5gs_plain_encode(&message);
 }

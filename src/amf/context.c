@@ -1016,6 +1016,22 @@ int amf_context_parse_config(void)
                         } else
                             ogs_warn("unknown key `%s`", network_name_key);
                     }
+                } else if (!strcmp(amf_key, "presec")) {
+                    ogs_yaml_iter_t presec_iter;
+                    ogs_yaml_iter_recurse(&amf_iter, &presec_iter);
+                    while (ogs_yaml_iter_next(&presec_iter)) {
+                        const char *presec_key =
+                            ogs_yaml_iter_key(&presec_iter);
+                        ogs_assert(presec_key);
+                        if (!strcmp(presec_key, "enabled")) {
+                            self.presec.enabled =
+                                ogs_yaml_iter_bool(&presec_iter);
+                        } else if (!strcmp(presec_key, "sk_sig_file")) {
+                            self.presec.sk_sig_file =
+                                ogs_yaml_iter_value(&presec_iter);
+                        } else
+                            ogs_warn("unknown key `%s`", presec_key);
+                    }
                 } else if (!strcmp(amf_key, "amf_name")) {
                     self.amf_name = ogs_yaml_iter_value(&amf_iter);
 
@@ -1833,6 +1849,8 @@ void amf_ue_remove(amf_ue_t *amf_ue)
     ran_ue_t *ran_ue_holding = NULL;
 
     ogs_assert(amf_ue);
+
+    presec_amf_erase(&amf_ue->presec); /* presec: erase all NAS bootstrap secrets */
 
     /*
      * A held NG context keeps a reference back to this context. Sever it

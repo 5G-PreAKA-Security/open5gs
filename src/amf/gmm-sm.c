@@ -19,6 +19,21 @@
 
 #include "ngap-handler.h"
 #include "gmm-handler.h"
+#include "presec-amf.h"
+
+/* standard Registration Request checks, then the presec (V13) checks (4.9) */
+static ogs_nas_5gmm_cause_t gmm_handle_registration_request_presec(
+        amf_ue_t *amf_ue, ogs_nas_security_header_type_t h,
+        NGAP_ProcedureCode_t ngap_code,
+        ogs_nas_5gs_registration_request_t *rr, ogs_pkbuf_t *pkbuf)
+{
+    ogs_nas_5gmm_cause_t gmm_cause = gmm_handle_registration_request(
+            amf_ue, h, ngap_code, rr);
+    if (gmm_cause != OGS_5GMM_CAUSE_REQUEST_ACCEPTED)
+        return gmm_cause;
+    return presec_amf_handle_registration_request(
+            amf_ue, h, ngap_code, rr, pkbuf);
+}
 #include "gmm-build.h"
 #include "nas-path.h"
 #include "nas-security.h"
@@ -1717,9 +1732,9 @@ static void common_register_state(ogs_fsm_t *s, amf_event_t *e,
         case OGS_NAS_5GS_REGISTRATION_REQUEST:
             amf_ue->registration_session_release_after_authentication = false;
             ogs_info("Registration request");
-            gmm_cause = gmm_handle_registration_request(
+            gmm_cause = gmm_handle_registration_request_presec(
                     amf_ue, h, e->ngap.code,
-                    &nas_message->gmm.registration_request);
+                    &nas_message->gmm.registration_request, e->pkbuf);
 
             switch (amf_ue->nas.registration.value) {
             case OGS_NAS_5GS_REGISTRATION_TYPE_INITIAL:
@@ -2176,8 +2191,12 @@ void gmm_state_authentication(ogs_fsm_t *s, amf_event_t *e)
 
         switch (nas_message->gmm.h.message_type) {
         case OGS_NAS_5GS_AUTHENTICATION_RESPONSE:
-            rv = gmm_handle_authentication_response(
-                    amf_ue, &nas_message->gmm.authentication_response);
+            /* presec 4.12: AuthTag_UE_2 before the standard RES* check */
+            rv = presec_amf_handle_authentication_response(amf_ue,
+                    &nas_message->gmm.authentication_response, e->pkbuf);
+            if (rv == OGS_OK)
+                rv = gmm_handle_authentication_response(
+                        amf_ue, &nas_message->gmm.authentication_response);
 
             if (rv != OGS_OK) {
                 ogs_warn("gmm_handle_authentication_response() failed");
@@ -2275,9 +2294,9 @@ void gmm_state_authentication(ogs_fsm_t *s, amf_event_t *e)
 
         case OGS_NAS_5GS_REGISTRATION_REQUEST:
             ogs_warn("Registration request");
-            gmm_cause = gmm_handle_registration_request(
+            gmm_cause = gmm_handle_registration_request_presec(
                     amf_ue, h, e->ngap.code,
-                    &nas_message->gmm.registration_request);
+                    &nas_message->gmm.registration_request, e->pkbuf);
             if (gmm_cause != OGS_5GMM_CAUSE_REQUEST_ACCEPTED) {
                 ogs_error("[%s] gmm_handle_registration_request() failed [%d]",
                             amf_ue->suci, gmm_cause);
@@ -2853,7 +2872,12 @@ void gmm_state_security_mode(ogs_fsm_t *s, amf_event_t *e)
 
             CLEAR_AMF_UE_TIMER(amf_ue->t3560);
 
-            gmm_cause = gmm_handle_security_mode_complete(
+            /* presec 4.13: TH5 over the plain (deciphered) SMC Complete */
+            if (presec_amf_on_security_mode_complete(amf_ue, e->pkbuf) !=
+                    OGS_OK)
+                gmm_cause = OGS_5GMM_CAUSE_PROTOCOL_ERROR_UNSPECIFIED;
+            else
+                gmm_cause = gmm_handle_security_mode_complete(
                     amf_ue, &nas_message->gmm.security_mode_complete);
             if (gmm_cause != OGS_5GMM_CAUSE_REQUEST_ACCEPTED) {
                 ogs_error("[%s] gmm_handle_security_mode_complete() "
@@ -2924,9 +2948,9 @@ void gmm_state_security_mode(ogs_fsm_t *s, amf_event_t *e)
             break;
         case OGS_NAS_5GS_REGISTRATION_REQUEST:
             ogs_error("Registration request");
-            gmm_cause = gmm_handle_registration_request(
+            gmm_cause = gmm_handle_registration_request_presec(
                     amf_ue, h, e->ngap.code,
-                    &nas_message->gmm.registration_request);
+                    &nas_message->gmm.registration_request, e->pkbuf);
             if (gmm_cause != OGS_5GMM_CAUSE_REQUEST_ACCEPTED) {
                 ogs_error("[%s] gmm_handle_registration_request() failed [%d]",
                             amf_ue->suci, gmm_cause);
@@ -3599,9 +3623,9 @@ void gmm_state_initial_context_setup(ogs_fsm_t *s, amf_event_t *e)
 
         case OGS_NAS_5GS_REGISTRATION_REQUEST:
             ogs_warn("Registration request");
-            gmm_cause = gmm_handle_registration_request(
+            gmm_cause = gmm_handle_registration_request_presec(
                     amf_ue, h, e->ngap.code,
-                    &nas_message->gmm.registration_request);
+                    &nas_message->gmm.registration_request, e->pkbuf);
             if (gmm_cause != OGS_5GMM_CAUSE_REQUEST_ACCEPTED) {
                 ogs_error("[%s] gmm_handle_registration_request() failed [%d]",
                             amf_ue->suci, gmm_cause);
@@ -3823,9 +3847,9 @@ void gmm_state_exception(ogs_fsm_t *s, amf_event_t *e)
         switch (nas_message->gmm.h.message_type) {
         case OGS_NAS_5GS_REGISTRATION_REQUEST:
             ogs_info("Registration request");
-            gmm_cause = gmm_handle_registration_request(
+            gmm_cause = gmm_handle_registration_request_presec(
                     amf_ue, h, e->ngap.code,
-                    &nas_message->gmm.registration_request);
+                    &nas_message->gmm.registration_request, e->pkbuf);
             if (gmm_cause != OGS_5GMM_CAUSE_REQUEST_ACCEPTED) {
                 ogs_error("gmm_handle_registration_request() failed [%d]",
                             gmm_cause);

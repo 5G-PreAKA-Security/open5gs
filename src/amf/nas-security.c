@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "presec-amf.h"
 #include "nas-security.h"
 
 #define NAS_SECURITY_MAC_SIZE 4
@@ -78,6 +79,12 @@ ogs_pkbuf_t *nas_5gs_security_encode(
     new = ogs_nas_5gs_plain_encode(message);
     if (!new) {
         ogs_error("ogs_nas_5gs_plain_encode() failed");
+        return NULL;
+    }
+
+    /* presec 4.13/4.14: TH4 (SMC), TH6 + CK_NAS_0 (Registration Accept) */
+    if (presec_amf_on_dl_plain(amf_ue, new) != OGS_OK) {
+        ogs_pkbuf_free(new);
         return NULL;
     }
 

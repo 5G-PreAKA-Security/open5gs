@@ -23,3 +23,12 @@ testpresec_ngap_exe = executable('presec-ngap',
     dependencies : libngap_dep)
 
 test('presec-ngap', testpresec_ngap_exe, is_parallel : false, suite: 'presec')
+
+# T7: AMF presec NAS logic (src/amf/presec-amf-core.c) against the vectors
+testpresec_amf_core_exe = executable('presec-amf-core',
+    sources : files('presec_amf_core_test.c', 'presec_vectors.h',
+                    '../../src/amf/presec-amf-core.c'),
+    include_directories : [include_directories('.', '../../src/amf')],
+    dependencies : libpresec_dep)
+
+test('presec-amf-core', testpresec_amf_core_exe, is_parallel : false, suite: 'presec')

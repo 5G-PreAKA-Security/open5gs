@@ -1,0 +1,251 @@
+/*
+ * presec-amf.c - presec (V13) glue in the Open5GS AMF (see header).
+ * Logs: PRESEC <EVENT> OK|FAIL <reason>, PRESEC CK_NAS_0_FP <hex>. Never keys.
+ */
+#include "presec-amf.h"
+
+#define PRESEC_TLVE_HDR_LEN 3
+
+int presec_amf_init(void)
+{
+    char hex[2 * PRESEC_SIG_PK_LEN + 1];
+
+    if (!amf_self()->presec.enabled) {
+        ogs_info("PRESEC INIT OK enabled=0");
+        return OGS_OK;
+    }
+    if (!amf_self()->presec.sk_sig_file ||
+        presec_load_sig_sk_pem(amf_self()->presec.sk_sig_file,
+            amf_self()->presec.sk_sig) != 0 ||
+        presec_sign_pub_from_priv(amf_self()->presec.sk_sig,
+            amf_self()->presec.pk_sig) != 0) {
+        ogs_fatal("PRESEC INIT FAIL: amf.presec.sk_sig_file missing or "
+                "invalid [%s]",
+                amf_self()->presec.sk_sig_file ?
+                    amf_self()->presec.sk_sig_file : "(none)");
+        return OGS_ERROR;
+    }
+    presec_hex_encode(amf_self()->presec.pk_sig, PRESEC_SIG_PK_LEN, hex);
+    ogs_info("PRESEC INIT OK enabled=1 pk_AMF_sig=%s", hex);
+    return OGS_OK;
+}
+
+static const char *ue_id(amf_ue_t *amf_ue)
+{
+    return amf_ue->supi ? amf_ue->supi :
+        (amf_ue->suci ? amf_ue->suci : "unknown");
+}
+
+static bool tlve_ok(uint16_t length, const void *buffer, uint16_t want)
+{
+    return length == want && buffer != NULL;
+}
+
+ogs_nas_5gmm_cause_t presec_amf_handle_registration_request(
+        amf_ue_t *amf_ue, ogs_nas_security_header_type_t h,
+        NGAP_ProcedureCode_t ngap_code,
+        ogs_nas_5gs_registration_request_t *rr, ogs_pkbuf_t *pkbuf)
+{
+    ran_ue_t *ran_ue = NULL;
+    const char *why = "";
+    const uint64_t presec_bits =
+        OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_PUBLIC_KEY_PRESENT|
+        OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_UE_NAS_NONCE_PRESENT|
+        OGS_NAS_5GS_REGISTRATION_REQUEST_PRESEC_TH0_PRESENT;
+
+    if (!presec_amf_enabled()) {
+        presec_amf_erase(&amf_ue->presec);
+        return OGS_5GMM_CAUSE_REQUEST_ACCEPTED;
+    }
+
+    ran_ue = ran_ue_find_by_id(amf_ue->ran_ue_id);
+    if (ngap_code != NGAP_ProcedureCode_id_InitialUEMessage ||
+        h.integrity_protected || h.ciphered)
+        why = "only the plain initial SUCI Registration Request is "
+            "supported (GUTI / protected path out of scope)";
+    else if ((rr->presencemask & presec_bits) != presec_bits)
+        why = "missing presec IEs (UE not presec-capable?)";
+    else if (!tlve_ok(rr->presec_ue_nas_public_key.length,
+                rr->presec_ue_nas_public_key.buffer, PRESEC_ECDH_PK_LEN) ||
+            !tlve_ok(rr->presec_ue_nas_nonce.length,
+                rr->presec_ue_nas_nonce.buffer, PRESEC_NONCE_LEN) ||
+            !tlve_ok(rr->presec_th0.length,
+                rr->presec_th0.buffer, PRESEC_HASH_LEN))
+        why = "malformed presec IEs";
+    else if (!ran_ue || !ran_ue->presec_th0_present)
+        why = "no TH0_gNB from the gNB (gNB not presec-capable?)";
+    else if (!pkbuf || pkbuf->len == 0)
+        why = "no M0 bytes";
+    else if (presec_amf_regreq(&amf_ue->presec,
+                rr->presec_th0.buffer, ran_ue->presec_th0,
+                rr->presec_ue_nas_public_key.buffer,
+                rr->presec_ue_nas_nonce.buffer,
+                pkbuf->data, pkbuf->len, &why) == 0) {
+        ogs_info("[%s] PRESEC REGREQ OK (TH0 == TH0_gNB, M0 %d B, TH1)",
+                ue_id(amf_ue), (int)pkbuf->len);
+        return OGS_5GMM_CAUSE_REQUEST_ACCEPTED;
+    }
+
+    ogs_error("[%s] PRESEC REGREQ_FAIL %s: Registration Reject",
+            ue_id(amf_ue), why);
+    presec_amf_fail(&amf_ue->presec);
+    return OGS_5GMM_CAUSE_PROTOCOL_ERROR_UNSPECIFIED;
+}
+
+ogs_pkbuf_t *presec_amf_build_authentication_request(
+        amf_ue_t *amf_ue, ogs_nas_5gs_message_t *message)
+{
+    static const uint8_t mode = PRESEC_NAS_MODE_BOOTSTRAP;
+    ogs_nas_5gs_authentication_request_t *ar =
+        &message->gmm.authentication_request;
+    presec_amf_ue_t *s = &amf_ue->presec;
+    ogs_pkbuf_t *m1 = NULL, *m1_full = NULL;
+    uint8_t sig[PRESEC_SIG_LEN];
+
+    if (s->stage != PRESEC_AMF_M0) {
+        /* e.g. re-authentication after Synch / ngKSI failure */
+        ogs_error("[%s] PRESEC AUTHREQ_FAIL presec state %d: only one "
+                "Authentication Request per bootstrap", ue_id(amf_ue), s->stage);
+        presec_amf_fail(s);
+        return NULL;
+    }
+    if (presec_amf_authreq_keys(s, NULL, NULL) != 0) {
+        ogs_error("[%s] PRESEC AUTHREQ_FAIL crypto failure (AMF eph key)",
+                ue_id(amf_ue));
+        return NULL;
+    }
+
+    ar->presencemask |=
+        OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_MODE_INDICATOR_PRESENT|
+        OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_PUBLIC_KEY_PRESENT|
+        OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_AMF_NAS_NONCE_PRESENT;
+    ar->presec_mode_indicator.length = 1;
+    ar->presec_mode_indicator.buffer = (void *)&mode;
+    ar->presec_amf_nas_public_key.length = PRESEC_ECDH_PK_LEN;
+    ar->presec_amf_nas_public_key.buffer = s->pk_amf;
+    ar->presec_amf_nas_nonce.length = PRESEC_NONCE_LEN;
+    ar->presec_amf_nas_nonce.buffer = s->nonce_amf;
+
+    /* M1 = the AuthReq without the signature IE */
+    m1 = ogs_nas_5gs_plain_encode(message);
+    if (!m1 || presec_amf_authreq_sign(s, amf_self()->presec.sk_sig,
+                m1->data, m1->len, sig) != 0) {
+        ogs_error("[%s] PRESEC AUTHREQ_FAIL encoding / signing",
+                ue_id(amf_ue));
+        presec_amf_fail(s);
+        if (m1) ogs_pkbuf_free(m1);
+        return NULL;
+    }
+
+    ar->presencemask |=
+        OGS_NAS_5GS_AUTHENTICATION_REQUEST_PRESEC_SIGNATURE_PRESENT;
+    ar->presec_signature.length = PRESEC_SIG_LEN;
+    ar->presec_signature.buffer = sig;
+    m1_full = ogs_nas_5gs_plain_encode(message);
+
+    /* the signature IE must be last and M1 unchanged */
+    if (!m1_full ||
+        m1_full->len != m1->len + PRESEC_TLVE_HDR_LEN + PRESEC_SIG_LEN ||
+        memcmp(m1_full->data, m1->data, m1->len) != 0) {
+        ogs_error("[%s] PRESEC AUTHREQ_FAIL encoding (signature IE not last)",
+                ue_id(amf_ue));
+        presec_amf_fail(s);
+        ogs_pkbuf_free(m1);
+        if (m1_full) ogs_pkbuf_free(m1_full);
+        return NULL;
+    }
+    ogs_info("[%s] PRESEC AUTHREQ_SIGN OK (M1 %d B + Sig IE, TH2, KpreNAS)",
+            ue_id(amf_ue), (int)m1->len);
+    ogs_pkbuf_free(m1);
+    return m1_full;
+}
+
+int presec_amf_handle_authentication_response(amf_ue_t *amf_ue,
+        ogs_nas_5gs_authentication_response_t *resp, ogs_pkbuf_t *pkbuf)
+{
+    presec_amf_ue_t *s = &amf_ue->presec;
+    const char *why = "";
+    const size_t tag_ie = PRESEC_TLVE_HDR_LEN + PRESEC_TAG_LEN;
+
+    if (!presec_amf_enabled() && s->stage == PRESEC_AMF_OFF)
+        return OGS_OK;
+
+    if (!(resp->presencemask &
+            OGS_NAS_5GS_AUTHENTICATION_RESPONSE_PRESEC_AUTH_TAG_PRESENT))
+        why = "missing AuthTag_UE_2";
+    else if (!pkbuf || pkbuf->len <= tag_ie ||
+            resp->presec_auth_tag.length != PRESEC_TAG_LEN ||
+            (const uint8_t *)resp->presec_auth_tag.buffer !=
+                (const uint8_t *)pkbuf->data + pkbuf->len - PRESEC_TAG_LEN ||
+            ((const uint8_t *)pkbuf->data)[pkbuf->len - tag_ie] !=
+                PRESEC_NAS_IEI_CRYPTO)
+        why = "malformed AuthTag_UE_2 (must be the last IE)";
+    else if (presec_amf_authresp(s, pkbuf->data, pkbuf->len - tag_ie,
+                resp->presec_auth_tag.buffer, &why) == 0) {
+        ogs_info("[%s] PRESEC AUTHRESP_TAG OK (TH3)", ue_id(amf_ue));
+        return OGS_OK;
+    }
+
+    ogs_error("[%s] PRESEC AUTHRESP_TAG_FAIL %s: Authentication Reject",
+            ue_id(amf_ue), why);
+    presec_amf_fail(s);
+    return OGS_ERROR;
+}
+
+void presec_amf_on_kseaf(amf_ue_t *amf_ue, const uint8_t *kseaf)
+{
+    if (amf_ue->presec.stage == PRESEC_AMF_M2_OK)
+        presec_amf_set_kseaf(&amf_ue->presec, kseaf);
+}
+
+int presec_amf_on_dl_plain(amf_ue_t *amf_ue, const ogs_pkbuf_t *plain)
+{
+    presec_amf_ue_t *s = &amf_ue->presec;
+    const uint8_t *b;
+
+    if (s->stage == PRESEC_AMF_OFF)
+        return OGS_OK;
+    if (!plain || plain->len < 3)
+        return OGS_OK;
+    b = plain->data;
+    if (b[0] != OGS_NAS_EXTENDED_PROTOCOL_DISCRIMINATOR_5GMM)
+        return OGS_OK;
+
+    switch (b[2]) {
+    case OGS_NAS_5GS_SECURITY_MODE_COMMAND:
+        if (presec_amf_smc(s, plain->data, plain->len) != 0) {
+            ogs_error("[%s] PRESEC TH4_FAIL Security Mode Command out of "
+                    "sequence: not sent", ue_id(amf_ue));
+            return OGS_ERROR;
+        }
+        return OGS_OK;
+    case OGS_NAS_5GS_REGISTRATION_ACCEPT:
+        if (presec_amf_reg_accept(s, plain->data, plain->len,
+                    amf_ue->nr_tai.tac.v) != 0) {
+            ogs_error("[%s] PRESEC CK_NAS_0_FAIL Registration Accept out of "
+                    "sequence or no K_SEAF: not sent", ue_id(amf_ue));
+            return OGS_ERROR;
+        }
+        ogs_info("[%s] PRESEC CK_NAS_0_FP %s", ue_id(amf_ue), s->ck_fp);
+        return OGS_OK;
+    default:
+        return OGS_OK;
+    }
+}
+
+int presec_amf_on_security_mode_complete(amf_ue_t *amf_ue,
+        const ogs_pkbuf_t *plain)
+{
+    presec_amf_ue_t *s = &amf_ue->presec;
+
+    if (s->stage == PRESEC_AMF_OFF)
+        return OGS_OK;
+    if (amf_ue->mac_failed || !plain ||
+        presec_amf_smc_complete(s, plain->data, plain->len) != 0) {
+        ogs_error("[%s] PRESEC TH5_FAIL Security Mode Complete rejected",
+                ue_id(amf_ue));
+        presec_amf_fail(s);
+        return OGS_ERROR;
+    }
+    return OGS_OK;
+}

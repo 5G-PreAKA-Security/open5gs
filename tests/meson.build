@@ -19,6 +19,7 @@ testinc = include_directories('.')
 
 subdir('core')
 subdir('crypt')
+subdir('presec')
 subdir('sctp')
 subdir('unit')
 subdir('af')

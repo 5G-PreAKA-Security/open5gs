@@ -200,6 +200,7 @@
 #include "NGAP_AUN3DeviceAccessInfo.h"
 #include "NGAP_GUAMIType.h"
 #include "NGAP_RequestedNSSAI.h"
+#include "NGAP_PreSecTH0.h"
 #include "NGAP_UECapabilityInfoRequest.h"
 #include "NGAP_EndIndication.h"
 #include <OCTET_STRING.h>
@@ -1216,7 +1217,8 @@ typedef enum NGAP_InitialUEMessage_IEs__value_PR {
 	NGAP_InitialUEMessage_IEs__value_PR_AUN3DeviceAccessInfo,
 	NGAP_InitialUEMessage_IEs__value_PR_GUAMI,
 	NGAP_InitialUEMessage_IEs__value_PR_GUAMIType,
-	NGAP_InitialUEMessage_IEs__value_PR_RequestedNSSAI
+	NGAP_InitialUEMessage_IEs__value_PR_RequestedNSSAI,
+	NGAP_InitialUEMessage_IEs__value_PR_PreSecTH0	/* presec (V13) */
 } NGAP_InitialUEMessage_IEs__value_PR;
 typedef enum NGAP_DownlinkNASTransport_IEs__value_PR {
 	NGAP_DownlinkNASTransport_IEs__value_PR_NOTHING,	/* No components present */
@@ -3601,6 +3603,7 @@ typedef struct NGAP_InitialUEMessage_IEs__value {
 		struct NGAP_GUAMI	*GUAMI;
 		NGAP_GUAMIType_t	*GUAMIType;
 		struct NGAP_RequestedNSSAI	*RequestedNSSAI;
+		NGAP_PreSecTH0_t	*PreSecTH0;	/* presec (V13) */
 	} choice;
 	
 	/* Context for parsing across buffer boundaries */

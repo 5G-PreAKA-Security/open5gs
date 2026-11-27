@@ -4119,6 +4119,10 @@ static const long asn_VAL_NGAP_InitialUEMessage_IEs_435_NGAP_optional = 0;
 static const long asn_VAL_NGAP_InitialUEMessage_IEs_436_NGAP_id_RequestedNSSAI = 454;
 static const long asn_VAL_NGAP_InitialUEMessage_IEs_436_NGAP_ignore = 1;
 static const long asn_VAL_NGAP_InitialUEMessage_IEs_436_NGAP_optional = 0;
+/* presec (V13): { ID id-PreSecTH0 CRITICALITY ignore TYPE PreSecTH0 PRESENCE optional } */
+static const long asn_VAL_NGAP_InitialUEMessage_IEs_presec_NGAP_id_PreSecTH0 = 60000;
+static const long asn_VAL_NGAP_InitialUEMessage_IEs_presec_NGAP_ignore = 1;
+static const long asn_VAL_NGAP_InitialUEMessage_IEs_presec_NGAP_optional = 0;
 extern asn_TYPE_descriptor_t asn_DEF_NGAP_RAN_UE_NGAP_ID;
 extern asn_TYPE_descriptor_t asn_DEF_NGAP_NAS_PDU;
 extern asn_TYPE_descriptor_t asn_DEF_NGAP_UserLocationInformation;
@@ -4144,6 +4148,7 @@ extern asn_TYPE_descriptor_t asn_DEF_NGAP_AUN3DeviceAccessInfo;
 extern asn_TYPE_descriptor_t asn_DEF_NGAP_GUAMI;
 extern asn_TYPE_descriptor_t asn_DEF_NGAP_GUAMIType;
 extern asn_TYPE_descriptor_t asn_DEF_NGAP_RequestedNSSAI;
+extern asn_TYPE_descriptor_t asn_DEF_NGAP_PreSecTH0;
 
 static const asn_ioc_cell_t asn_IOS_NGAP_InitialUEMessage_IEs_1_rows[] = {
 	{ "&id", aioc__value, &asn_DEF_NativeInteger, &asn_VAL_NGAP_InitialUEMessage_IEs_412_NGAP_id_RAN_UE_NGAP_ID },
@@ -4245,10 +4250,14 @@ static const asn_ioc_cell_t asn_IOS_NGAP_InitialUEMessage_IEs_1_rows[] = {
 	{ "&id", aioc__value, &asn_DEF_NativeInteger, &asn_VAL_NGAP_InitialUEMessage_IEs_436_NGAP_id_RequestedNSSAI },
 	{ "&criticality", aioc__value, &asn_DEF_NativeEnumerated, &asn_VAL_NGAP_InitialUEMessage_IEs_436_NGAP_ignore },
 	{ "&Value", aioc__type, &asn_DEF_NGAP_RequestedNSSAI },
-	{ "&presence", aioc__value, &asn_DEF_NativeEnumerated, &asn_VAL_NGAP_InitialUEMessage_IEs_436_NGAP_optional }
+	{ "&presence", aioc__value, &asn_DEF_NativeEnumerated, &asn_VAL_NGAP_InitialUEMessage_IEs_436_NGAP_optional },
+	{ "&id", aioc__value, &asn_DEF_NativeInteger, &asn_VAL_NGAP_InitialUEMessage_IEs_presec_NGAP_id_PreSecTH0 },
+	{ "&criticality", aioc__value, &asn_DEF_NativeEnumerated, &asn_VAL_NGAP_InitialUEMessage_IEs_presec_NGAP_ignore },
+	{ "&Value", aioc__type, &asn_DEF_NGAP_PreSecTH0 },
+	{ "&presence", aioc__value, &asn_DEF_NativeEnumerated, &asn_VAL_NGAP_InitialUEMessage_IEs_presec_NGAP_optional }
 };
 static const asn_ioc_set_t asn_IOS_NGAP_InitialUEMessage_IEs_1[] = {
-	{ 25, 4, asn_IOS_NGAP_InitialUEMessage_IEs_1_rows }
+	{ 26, 4, asn_IOS_NGAP_InitialUEMessage_IEs_1_rows }
 };
 static const long asn_VAL_NGAP_DownlinkNASTransport_IEs_437_NGAP_id_AMF_UE_NGAP_ID = 10;
 static const long asn_VAL_NGAP_DownlinkNASTransport_IEs_437_NGAP_reject = 0;
@@ -64281,15 +64290,36 @@ static asn_TYPE_member_t asn_MBR_NGAP_InitialUEMessage_IEs__value_496[] = {
 		0, 0, /* No default value */
 		"RequestedNSSAI"
 		},
+	{ ATF_POINTER, 0, offsetof(struct NGAP_InitialUEMessage_IEs__value, choice.PreSecTH0),
+		(ASN_TAG_CLASS_UNIVERSAL | (4 << 2)),
+		0,
+		&asn_DEF_NGAP_PreSecTH0,
+		0,
+		{
+#if !defined(ASN_DISABLE_OER_SUPPORT)
+			0,
+#endif  /* !defined(ASN_DISABLE_OER_SUPPORT) */
+#if !defined(ASN_DISABLE_UPER_SUPPORT) || !defined(ASN_DISABLE_APER_SUPPORT)
+			0,
+#endif  /* !defined(ASN_DISABLE_UPER_SUPPORT) || !defined(ASN_DISABLE_APER_SUPPORT) */
+#if !defined(ASN_DISABLE_JER_SUPPORT)
+			0,
+#endif  /* !defined(ASN_DISABLE_JER_SUPPORT) */
+			0
+		},
+		0, 0, /* No default value */
+		"PreSecTH0"
+		},
 };
-static const unsigned asn_MAP_NGAP_value_to_canonical_496[] = { 0, 5, 17, 1, 9, 3, 6, 10, 11, 12, 13, 14, 16, 18, 20, 23, 4, 7, 8, 19, 21, 22, 24, 2, 15 };
-static const unsigned asn_MAP_NGAP_value_from_canonical_496[] = { 0, 3, 23, 5, 16, 1, 6, 17, 18, 4, 7, 8, 9, 10, 11, 24, 12, 2, 13, 19, 14, 20, 21, 15, 22 };
+static const unsigned asn_MAP_NGAP_value_to_canonical_496[] = { 0, 5, 17, 1, 9, 25, 3, 6, 10, 11, 12, 13, 14, 16, 18, 20, 23, 4, 7, 8, 19, 21, 22, 24, 2, 15 };
+static const unsigned asn_MAP_NGAP_value_from_canonical_496[] = { 0, 3, 24, 6, 17, 1, 7, 18, 19, 4, 8, 9, 10, 11, 12, 25, 13, 2, 14, 20, 15, 21, 22, 16, 23, 5 };
 static const asn_TYPE_tag2member_t asn_MAP_NGAP_value_tag2el_496[] = {
     { (ASN_TAG_CLASS_UNIVERSAL | (2 << 2)), 0, 0, 0 }, /* RAN-UE-NGAP-ID */
     { (ASN_TAG_CLASS_UNIVERSAL | (3 << 2)), 5, 0, 1 }, /* AMFSetID */
     { (ASN_TAG_CLASS_UNIVERSAL | (3 << 2)), 17, -1, 0 }, /* NID */
-    { (ASN_TAG_CLASS_UNIVERSAL | (4 << 2)), 1, 0, 1 }, /* NAS-PDU */
-    { (ASN_TAG_CLASS_UNIVERSAL | (4 << 2)), 9, -1, 0 }, /* PLMNIdentity */
+    { (ASN_TAG_CLASS_UNIVERSAL | (4 << 2)), 1, 0, 2 }, /* NAS-PDU */
+    { (ASN_TAG_CLASS_UNIVERSAL | (4 << 2)), 9, -1, 1 }, /* PLMNIdentity */
+    { (ASN_TAG_CLASS_UNIVERSAL | (4 << 2)), 25, -2, 0 }, /* PreSecTH0 */
     { (ASN_TAG_CLASS_UNIVERSAL | (10 << 2)), 3, 0, 10 }, /* RRCEstablishmentCause */
     { (ASN_TAG_CLASS_UNIVERSAL | (10 << 2)), 6, -1, 9 }, /* UEContextRequest */
     { (ASN_TAG_CLASS_UNIVERSAL | (10 << 2)), 10, -2, 8 }, /* IABNodeIndication */
@@ -64321,7 +64351,7 @@ static asn_CHOICE_specifics_t asn_SPC_NGAP_value_specs_496 = {
 	offsetof(struct NGAP_InitialUEMessage_IEs__value, present),
 	sizeof(((struct NGAP_InitialUEMessage_IEs__value *)0)->present),
 	asn_MAP_NGAP_value_tag2el_496,
-	29,	/* Count of tags in the map */
+	30,	/* Count of tags in the map */
 	asn_MAP_NGAP_value_to_canonical_496,
 	asn_MAP_NGAP_value_from_canonical_496,
 	-1	/* Extensions start */
@@ -64348,7 +64378,7 @@ asn_TYPE_descriptor_t asn_DEF_NGAP_value_496 = {
 		OPEN_TYPE_constraint
 	},
 	asn_MBR_NGAP_InitialUEMessage_IEs__value_496,
-	25,	/* Elements count */
+	26,	/* Elements count */
 	&asn_SPC_NGAP_value_specs_496	/* Additional specs */
 };
 

@@ -201,6 +201,10 @@ struct ran_ue_s {
     bool            ue_context_requested;
     bool            initial_context_setup_request_sent;
 
+    /* presec (V13): TH0_gNB from InitialUEMessage IE id-PreSecTH0 (60000) */
+    bool            presec_th0_present;
+    uint8_t         presec_th0[32];
+
 #define CONTEXT_SETUP_ESTABLISHED(__aMF) \
     CM_CONNECTED(__aMF) && \
     (ran_ue_find_by_id((__aMF)->ran_ue_id)-> \

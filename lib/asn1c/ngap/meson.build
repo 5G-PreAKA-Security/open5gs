@@ -489,6 +489,7 @@ libasn1c_ngap_sources = files('''
     NGAP_FiveGProSePC5FlowBitRates.c
     NGAP_FiveG-S-TMSI.c
     NGAP_FiveG-TMSI.c
+    NGAP_PreSecTH0.c
     NGAP_FiveQI.c
     NGAP_ForbiddenAreaInformation.c
     NGAP_ForbiddenAreaInformation-Item.c

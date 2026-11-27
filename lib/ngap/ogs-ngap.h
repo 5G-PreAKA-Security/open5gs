@@ -496,6 +496,7 @@
 #include "NGAP_FiveGProSePC5FlowBitRates.h"
 #include "NGAP_FiveG-S-TMSI.h"
 #include "NGAP_FiveG-TMSI.h"
+#include "NGAP_PreSecTH0.h"
 #include "NGAP_FiveQI.h"
 #include "NGAP_ForbiddenAreaInformation.h"
 #include "NGAP_ForbiddenAreaInformation-Item.h"

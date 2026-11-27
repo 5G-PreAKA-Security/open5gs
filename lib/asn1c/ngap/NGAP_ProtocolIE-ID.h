@@ -520,6 +520,8 @@ per_type_encoder_f NGAP_ProtocolIE_ID_encode_aper;
 #define NGAP_ProtocolIE_ID_id_Aerial_UE_FlightInformationReportingControlList	((NGAP_ProtocolIE_ID_t)494)
 #define NGAP_ProtocolIE_ID_id_LPWUSDisableIndication	((NGAP_ProtocolIE_ID_t)495)
 #define NGAP_ProtocolIE_ID_id_AIoT_SecurityInfo	((NGAP_ProtocolIE_ID_t)496)
+/* presec (V13), not in TS 38.413 */
+#define NGAP_ProtocolIE_ID_id_PreSecTH0	((NGAP_ProtocolIE_ID_t)60000)
 
 #ifdef __cplusplus
 }

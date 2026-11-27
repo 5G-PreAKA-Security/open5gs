@@ -655,6 +655,7 @@ void ngap_handle_initial_ue_message(amf_gnb_t *gnb, ogs_ngap_message_t *message)
     NGAP_UserLocationInformationNR_t *UserLocationInformationNR = NULL;
     NGAP_FiveG_S_TMSI_t *FiveG_S_TMSI = NULL;
     NGAP_UEContextRequest_t *UEContextRequest = NULL;
+    NGAP_PreSecTH0_t *PreSecTH0 = NULL;
 
     ogs_assert(gnb);
     ogs_assert(gnb->sctp.sock);
@@ -684,6 +685,9 @@ void ngap_handle_initial_ue_message(amf_gnb_t *gnb, ogs_ngap_message_t *message)
             break;
         case NGAP_ProtocolIE_ID_id_UEContextRequest:
             UEContextRequest = ie->value.choice.UEContextRequest;
+            break;
+        case NGAP_ProtocolIE_ID_id_PreSecTH0:
+            PreSecTH0 = ie->value.choice.PreSecTH0;
             break;
         default:
             break;
@@ -747,6 +751,21 @@ void ngap_handle_initial_ue_message(amf_gnb_t *gnb, ogs_ngap_message_t *message)
         ogs_expect(r == OGS_OK);
         ogs_assert(r != OGS_ERROR);
         return;
+    }
+
+    /* presec (V13) 4.6: keep TH0_gNB for the TH0 check on the Registration
+     * Request (T7). The type is SIZE(32); anything else is not stored. */
+    if (PreSecTH0) {
+        char th0_hex[OGS_HUGE_LEN];
+        if (PreSecTH0->size == sizeof(ran_ue->presec_th0) && PreSecTH0->buf) {
+            memcpy(ran_ue->presec_th0, PreSecTH0->buf, sizeof(ran_ue->presec_th0));
+            ran_ue->presec_th0_present = true;
+            ogs_hex_to_ascii(ran_ue->presec_th0,
+                    sizeof(ran_ue->presec_th0), th0_hex, sizeof(th0_hex));
+            ogs_info("PRESEC TH0_GNB_RECEIVED th0=%s", th0_hex);
+        } else {
+            ogs_error("PRESEC TH0_GNB invalid size [%d]", (int)PreSecTH0->size);
+        }
     }
 
     /* Find AMF_UE if 5G-S_TMSI included */

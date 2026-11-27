@@ -1235,6 +1235,7 @@ IMPORTS
 	RelativeAMFCapacity,
 	RepetitionPeriod,
 	RequestedNSSAI,
+	PreSecTH0,
 	ResetType,
 	RGLevelWirelineAccessCharacteristics,
 	RIMInformationTransfer,
@@ -1522,6 +1523,7 @@ FROM NGAP-Containers
 	id-RelativeAMFCapacity,
 	id-RepetitionPeriod,
 	id-RequestedNSSAI,
+	id-PreSecTH0,
 	id-ResetType,
 	id-RGLevelWirelineAccessCharacteristics,
 	id-RIMInformationTransfer,
@@ -2903,7 +2905,9 @@ InitialUEMessage-IEs NGAP-PROTOCOL-IES ::= {
 	{ ID id-AUN3DeviceAccessInfo					CRITICALITY ignore	TYPE AUN3DeviceAccessInfo							PRESENCE optional		}|
 	{ ID id-GUAMI									CRITICALITY ignore	TYPE GUAMI											PRESENCE optional		}|
 	{ ID id-GUAMIType								CRITICALITY ignore	TYPE GUAMIType										PRESENCE optional		}|
-	{ ID id-RequestedNSSAI							CRITICALITY ignore	TYPE RequestedNSSAI								PRESENCE optional		},
+	{ ID id-RequestedNSSAI							CRITICALITY ignore	TYPE RequestedNSSAI								PRESENCE optional		}|
+-- presec (V13), not in TS 38.413
+	{ ID id-PreSecTH0								CRITICALITY ignore	TYPE PreSecTH0										PRESENCE optional		},
 	...
 }
 
@@ -7743,6 +7747,9 @@ FiveG-S-TMSI-ExtIEs NGAP-PROTOCOL-EXTENSION ::= {
 }
 
 FiveG-TMSI ::= OCTET STRING (SIZE(4))
+
+-- presec (V13), not in TS 38.413: TH0_gNB
+PreSecTH0 ::= OCTET STRING (SIZE(32))
 
 FiveQI ::= INTEGER (0..255, ...)
 
@@ -14529,6 +14536,8 @@ maxProtocolIEs							INTEGER ::= 65535
 	id-Aerial-UE-FlightInformationReportingControlList		ProtocolIE-ID ::= 494
 	id-LPWUSDisableIndication								ProtocolIE-ID ::= 495
 	id-AIoT-SecurityInfo									ProtocolIE-ID ::= 496
+-- presec (V13), not in TS 38.413
+id-PreSecTH0											ProtocolIE-ID ::= 60000
 
 
 

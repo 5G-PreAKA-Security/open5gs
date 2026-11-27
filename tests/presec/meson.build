@@ -15,3 +15,11 @@ testpresec_nas_exe = executable('presec-nas-codec',
     dependencies : libnas_5gs_dep)
 
 test('presec-nas-codec', testpresec_nas_exe, is_parallel : false, suite: 'presec')
+
+# T5: asn1c NGAP decodes id-PreSecTH0 in InitialUEMessage (bytes encoded by OCUDU)
+testpresec_ngap_exe = executable('presec-ngap',
+    sources : files('presec_ngap_test.c', 'presec_vectors.h'),
+    include_directories : [include_directories('.'), srcinc],
+    dependencies : libngap_dep)
+
+test('presec-ngap', testpresec_ngap_exe, is_parallel : false, suite: 'presec')

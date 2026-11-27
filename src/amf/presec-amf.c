@@ -32,9 +32,25 @@ void presec_amf_ts_nas(const char *dir, uint64_t key, const ogs_pkbuf_t *pdu)
     presec_amf_ts(ev, key, pdu->len);
 }
 
+bool presec_amf_test_hook(const char *name)
+{
+    const char *h = amf_self()->presec.test_hook;
+    return h && name && strstr(h, name) != NULL;
+}
+
 int presec_amf_init(void)
 {
     char hex[2 * PRESEC_SIG_PK_LEN + 1];
+    const char *h = amf_self()->presec.test_hook;
+
+    if (h && *h) {
+        if (strcmp(h, "strip_reject_protection") != 0) {
+            ogs_fatal("PRESEC INIT FAIL: unknown amf.presec.test_hook '%s'", h);
+            return OGS_ERROR;
+        }
+        ogs_warn("PRESEC TEST_HOOK active: %s (negative test, never in "
+                "normal operation)", h);
+    }
 
     if (amf_self()->presec.measure) {
         presec_set_timing_cb(presec_amf_crypto_ts, NULL);
@@ -290,6 +306,13 @@ ogs_pkbuf_t *presec_amf_encode_reject(amf_ue_t *amf_ue,
     size_t n = 0;
 
     r = ogs_nas_5gs_plain_encode(message);
+    if (r && amf_ue && amf_ue->presec.rej_mode != PRESEC_AMF_REJ_NONE &&
+        presec_amf_test_hook("strip_reject_protection")) {
+        ogs_warn("[%s] PRESEC TEST_HOOK strip_reject_protection: %s sent "
+                "unprotected", ue_id(amf_ue), what);
+        presec_amf_ts_nas("TX", amf_ue->ran_ue_id, r);
+        return r;
+    }
     if (!r || !amf_ue || amf_ue->presec.rej_mode == PRESEC_AMF_REJ_NONE) {
         if (r && amf_ue)
             presec_amf_ts_nas("TX", amf_ue->ran_ue_id, r); /* T8 */

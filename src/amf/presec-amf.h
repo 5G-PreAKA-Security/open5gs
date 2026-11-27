@@ -18,6 +18,11 @@ extern "C" {
 /* load amf.presec.sk_sig_file; OGS_ERROR stops the AMF (fail closed) */
 int presec_amf_init(void);
 
+/* T8: "PRESEC_TS AMF <event> <monotonic_ns> <key> <bytes>" when amf.presec.measure */
+void presec_amf_ts(const char *event, uint64_t key, size_t bytes);
+/* T8: NAS_<msg>_<dir> for a plain (or 7-byte-header) 5GMM PDU */
+void presec_amf_ts_nas(const char *dir, uint64_t key, const ogs_pkbuf_t *pdu);
+
 static ogs_inline bool presec_amf_enabled(void)
 {
     return amf_self()->presec.enabled;

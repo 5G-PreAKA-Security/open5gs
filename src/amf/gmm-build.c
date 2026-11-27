@@ -393,10 +393,13 @@ ogs_pkbuf_t *gmm_build_authentication_request(amf_ue_t *amf_ue)
             OGS_AUTN_LEN;
 
     /* presec 4.9: mode, pk_amf_eph_nas, nonce_amf_nas, Sig_AMF_NAS (last) */
-    if (amf_ue->presec.stage != PRESEC_AMF_OFF)
-        return presec_amf_build_authentication_request(amf_ue, &message);
-
-    return ogs_nas_5gs_plain_encode(&message);
+    {
+        ogs_pkbuf_t *pkbuf = amf_ue->presec.stage != PRESEC_AMF_OFF ?
+            presec_amf_build_authentication_request(amf_ue, &message) :
+            ogs_nas_5gs_plain_encode(&message);
+        presec_amf_ts_nas("TX", amf_ue->ran_ue_id, pkbuf); /* T8 */
+        return pkbuf;
+    }
 }
 
 ogs_pkbuf_t *gmm_build_authentication_reject(amf_ue_t *amf_ue)

@@ -1026,6 +1026,9 @@ int amf_context_parse_config(void)
                         if (!strcmp(presec_key, "enabled")) {
                             self.presec.enabled =
                                 ogs_yaml_iter_bool(&presec_iter);
+                        } else if (!strcmp(presec_key, "measure")) {
+                            self.presec.measure =
+                                ogs_yaml_iter_bool(&presec_iter);
                         } else if (!strcmp(presec_key, "sk_sig_file")) {
                             self.presec.sk_sig_file =
                                 ogs_yaml_iter_value(&presec_iter);

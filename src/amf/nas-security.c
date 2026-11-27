@@ -36,7 +36,9 @@ ogs_pkbuf_t *nas_5gs_security_encode(
 
     switch (message->h.security_header_type) {
     case OGS_NAS_SECURITY_HEADER_PLAIN_NAS_MESSAGE:
-        return ogs_nas_5gs_plain_encode(message);
+        new = ogs_nas_5gs_plain_encode(message);
+        presec_amf_ts_nas("TX", amf_ue->ran_ue_id, new); /* T8 */
+        return new;
     case OGS_NAS_SECURITY_HEADER_INTEGRITY_PROTECTED:
         integrity_protected = 1;
         break;
@@ -120,6 +122,7 @@ ogs_pkbuf_t *nas_5gs_security_encode(
 
     amf_ue->security_context_available = 1;
 
+    presec_amf_ts_nas("TX", amf_ue->ran_ue_id, new); /* T8 */
     return new;
 }
 

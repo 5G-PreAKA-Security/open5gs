@@ -6,9 +6,40 @@
 
 #define PRESEC_TLVE_HDR_LEN 3
 
+static void presec_amf_crypto_ts(const char *name, uint64_t elapsed_ns, void *ctx)
+{
+    (void)ctx;
+    ogs_info("PRESEC_TS AMF CRYPTO_%s %llu - %llu", name,
+            (unsigned long long)presec_monotonic_ns(),
+            (unsigned long long)elapsed_ns);
+}
+
+void presec_amf_ts(const char *event, uint64_t key, size_t bytes)
+{
+    if (amf_self()->presec.measure)
+        ogs_info("PRESEC_TS AMF %s %llu amf%llu %zu", event,
+                (unsigned long long)presec_monotonic_ns(),
+                (unsigned long long)key, bytes);
+}
+
+void presec_amf_ts_nas(const char *dir, uint64_t key, const ogs_pkbuf_t *pdu)
+{
+    char ev[48];
+    if (!amf_self()->presec.measure || !pdu)
+        return;
+    ogs_snprintf(ev, sizeof(ev), "NAS_%s_%s",
+            presec_nas_msg_name(pdu->data, pdu->len), dir);
+    presec_amf_ts(ev, key, pdu->len);
+}
+
 int presec_amf_init(void)
 {
     char hex[2 * PRESEC_SIG_PK_LEN + 1];
+
+    if (amf_self()->presec.measure) {
+        presec_set_timing_cb(presec_amf_crypto_ts, NULL);
+        ogs_info("PRESEC MEASURE on (PRESEC_TS lines)");
+    }
 
     if (!amf_self()->presec.enabled) {
         ogs_info("PRESEC INIT OK enabled=0");
@@ -259,8 +290,11 @@ ogs_pkbuf_t *presec_amf_encode_reject(amf_ue_t *amf_ue,
     size_t n = 0;
 
     r = ogs_nas_5gs_plain_encode(message);
-    if (!r || !amf_ue || amf_ue->presec.rej_mode == PRESEC_AMF_REJ_NONE)
+    if (!r || !amf_ue || amf_ue->presec.rej_mode == PRESEC_AMF_REJ_NONE) {
+        if (r && amf_ue)
+            presec_amf_ts_nas("TX", amf_ue->ran_ue_id, r); /* T8 */
         return r;
+    }
 
     if (presec_amf_reject_auth(&amf_ue->presec, amf_self()->presec.sk_sig,
                 r->data, r->len, out, &n) != 0) {
@@ -281,6 +315,7 @@ ogs_pkbuf_t *presec_amf_encode_reject(amf_ue_t *amf_ue,
     }
     ogs_info("[%s] PRESEC REJECT_PROTECT OK %s (%s, %d B)", ue_id(amf_ue),
             what, n == PRESEC_SIG_LEN ? "Sig_Rej_DL" : "Tag_Rej_DL", (int)n);
+    presec_amf_ts_nas("TX", amf_ue->ran_ue_id, full); /* T8 */
     ogs_pkbuf_free(r);
     presec_cleanse(out, sizeof(out));
     return full;

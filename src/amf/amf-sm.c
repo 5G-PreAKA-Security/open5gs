@@ -17,6 +17,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "presec-amf.h"
 #include "sbi-path.h"
 #include "ngap-path.h"
 #include "nas-path.h"
@@ -975,6 +976,7 @@ void amf_state_operational(ogs_fsm_t *s, amf_event_t *e)
             ogs_pkbuf_free(pkbuf);
             break;
         }
+        presec_amf_ts_nas("RX", ran_ue->id, pkbuf); /* T8 (plain, deciphered) */
 
         amf_ue = amf_ue_find_by_id(ran_ue->amf_ue_id);
 

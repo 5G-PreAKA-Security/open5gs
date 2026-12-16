@@ -1885,6 +1885,10 @@ void amf_ue_remove(amf_ue_t *amf_ue)
         ogs_pkbuf_free(amf_ue->t3550_plain);
         amf_ue->t3550_plain = NULL;
     }
+    if (amf_ue->pending_ul_nas_transport) {
+        ogs_pkbuf_free(amf_ue->pending_ul_nas_transport);
+        amf_ue->pending_ul_nas_transport = NULL;
+    }
 
     OpenAPI_list_free(amf_ue->rat_restrictions);
     OpenAPI_list_free(amf_ue->to_release_session_list);

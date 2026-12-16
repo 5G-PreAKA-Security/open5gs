@@ -3652,6 +3652,46 @@ void gmm_state_initial_context_setup(ogs_fsm_t *s, amf_event_t *e)
                         amf_ue->nas.registration.value);
             }
             OGS_FSM_TRAN(s, &gmm_state_registered);
+
+            /* PLAN §7.25: a UL NAS Transport (e.g. PDU Session
+             * Establishment Request) that arrived before this Registration
+             * Complete is handled now */
+            if (amf_ue->pending_ul_nas_transport) {
+                ogs_pkbuf_t *p = amf_ue->pending_ul_nas_transport;
+                ogs_nas_5gs_message_t pending;
+
+                amf_ue->pending_ul_nas_transport = NULL;
+                if (ogs_nas_5gmm_decode(&pending, p) == OGS_OK) {
+                    ogs_info("[%s] UL NAS Transport received before "
+                            "Registration Complete: handled now",
+                            amf_ue->supi);
+                    gmm_handle_ul_nas_transport(ran_ue, amf_ue,
+                            &pending.gmm.ul_nas_transport);
+                } else {
+                    ogs_error("[%s] pending UL NAS Transport: decode failed",
+                            amf_ue->supi);
+                }
+                ogs_pkbuf_free(p);
+            }
+            break;
+
+        case OGS_NAS_5GS_UL_NAS_TRANSPORT:
+            /* PLAN §7.25: the UE sends its PDU Session Establishment
+             * Request right after Registration Complete; if that
+             * Registration Complete is lost, the request arrives here.
+             * Keep it until the (retransmitted) Registration Accept is
+             * answered, instead of dropping it */
+            if (!h.integrity_protected || !SECURITY_CONTEXT_IS_VALID(amf_ue)) {
+                ogs_error("[%s] UL NAS Transport before Registration "
+                        "Complete: no security context, dropped",
+                        amf_ue->supi);
+                break;
+            }
+            if (amf_ue->pending_ul_nas_transport)
+                ogs_pkbuf_free(amf_ue->pending_ul_nas_transport);
+            amf_ue->pending_ul_nas_transport = ogs_pkbuf_copy(e->pkbuf);
+            ogs_info("[%s] UL NAS Transport before Registration Complete: "
+                    "kept until Registration Complete", amf_ue->supi);
             break;
 
         case OGS_NAS_5GS_REGISTRATION_REQUEST:

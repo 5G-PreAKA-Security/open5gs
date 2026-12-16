@@ -754,6 +754,9 @@ struct amf_ue_s {
      * fresh DL NAS COUNT on a T3550 retransmission */
     ogs_pkbuf_t     *t3550_plain;
     uint8_t         t3550_plain_sht;
+    /* UL NAS Transport (plain) received before Registration Complete,
+     * handled once the UE is registered */
+    ogs_pkbuf_t     *pending_ul_nas_transport;
 
     /* UE Radio Capability */
     OCTET_STRING_t  ueRadioCapability;

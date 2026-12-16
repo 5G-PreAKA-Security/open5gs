@@ -21,6 +21,7 @@
 #include "ngap-build.h"
 #include "gmm-build.h"
 #include "nas-path.h"
+#include "nas-security.h"
 
 int nas_5gs_send_to_gnb(amf_ue_t *amf_ue, ogs_pkbuf_t *pkbuf)
 {
@@ -94,7 +95,17 @@ int nas_5gs_send_registration_accept(amf_ue_t *amf_ue)
 
     if (amf_ue->next.m_tmsi) {
         if (amf_ue->t3550.pkbuf) {
-            gmmbuf = amf_ue->t3550.pkbuf;
+            /* PLAN §7.25: retransmission with a fresh DL NAS COUNT (the
+             * stored bytes would be discarded by the UE as a replay) */
+            gmmbuf = nas_5gs_security_reprotect_registration_accept(amf_ue);
+            if (gmmbuf) {
+                ogs_pkbuf_free(amf_ue->t3550.pkbuf);
+                ogs_info("[%s] RETX Registration Accept "
+                        "retransmitted with a fresh DL NAS COUNT",
+                        amf_ue->supi);
+            } else {
+                gmmbuf = amf_ue->t3550.pkbuf;
+            }
         } else {
             gmmbuf = gmm_build_registration_accept(amf_ue);
             if (!gmmbuf) {

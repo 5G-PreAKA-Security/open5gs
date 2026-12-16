@@ -22,6 +22,10 @@
 
 #define NAS_SECURITY_MAC_SIZE 4
 
+static ogs_pkbuf_t *security_protect(amf_ue_t *amf_ue,
+        ogs_nas_5gs_security_header_t *h, int ciphered,
+        int integrity_protected, ogs_pkbuf_t *new);
+
 ogs_pkbuf_t *nas_5gs_security_encode(
         amf_ue_t *amf_ue, ogs_nas_5gs_message_t *message)
 {
@@ -89,6 +93,74 @@ ogs_pkbuf_t *nas_5gs_security_encode(
         ogs_pkbuf_free(new);
         return NULL;
     }
+
+    /* PLAN §7.25: keep the plain Registration Accept, so a T3550
+     * retransmission is protected again with a fresh DL NAS COUNT */
+    if (message->gmm.h.extended_protocol_discriminator ==
+            OGS_NAS_EXTENDED_PROTOCOL_DISCRIMINATOR_5GMM &&
+        message->gmm.h.message_type == OGS_NAS_5GS_REGISTRATION_ACCEPT) {
+        if (amf_ue->t3550_plain)
+            ogs_pkbuf_free(amf_ue->t3550_plain);
+        amf_ue->t3550_plain = ogs_pkbuf_copy(new);
+        amf_ue->t3550_plain_sht = message->h.security_header_type;
+    }
+
+    return security_protect(amf_ue, &h, ciphered, integrity_protected, new);
+}
+
+/*
+ * PLAN §7.25: T3550 retransmission of the Registration Accept. Upstream
+ * sends the stored bytes again, with the NAS COUNT of the first copy; the
+ * UE discards that copy as a replay once a later DL NAS message (e.g. the
+ * PDU Session Establishment Accept) has used a higher COUNT (TS 33.501
+ * 6.4.3.1). The same plain message is protected again with the current
+ * DL NAS COUNT instead. The presec hooks (TH6, CK_NAS_0) are not run again.
+ */
+ogs_pkbuf_t *nas_5gs_security_reprotect_registration_accept(amf_ue_t *amf_ue)
+{
+    ogs_nas_5gs_security_header_t h;
+    ogs_pkbuf_t *new = NULL;
+    int ciphered = 0, integrity_protected = 0;
+
+    ogs_assert(amf_ue);
+    if (!amf_ue->t3550_plain)
+        return NULL;
+
+    switch (amf_ue->t3550_plain_sht) {
+    case OGS_NAS_SECURITY_HEADER_INTEGRITY_PROTECTED:
+        integrity_protected = 1;
+        break;
+    case OGS_NAS_SECURITY_HEADER_INTEGRITY_PROTECTED_AND_CIPHERED:
+        integrity_protected = 1;
+        ciphered = 1;
+        break;
+    default:
+        return NULL;
+    }
+    if (amf_ue->selected_enc_algorithm == 0)
+        ciphered = 0;
+    if (amf_ue->selected_int_algorithm == 0)
+        integrity_protected = 0;
+
+    memset(&h, 0, sizeof(h));
+    h.security_header_type = amf_ue->t3550_plain_sht;
+    h.extended_protocol_discriminator =
+        OGS_NAS_EXTENDED_PROTOCOL_DISCRIMINATOR_5GMM;
+    h.sequence_number = (amf_ue->dl_count & 0xff);
+
+    new = ogs_pkbuf_copy(amf_ue->t3550_plain);
+    if (!new) {
+        ogs_error("ogs_pkbuf_copy() failed");
+        return NULL;
+    }
+    return security_protect(amf_ue, &h, ciphered, integrity_protected, new);
+}
+
+static ogs_pkbuf_t *security_protect(amf_ue_t *amf_ue,
+        ogs_nas_5gs_security_header_t *hp, int ciphered,
+        int integrity_protected, ogs_pkbuf_t *new)
+{
+    ogs_nas_5gs_security_header_t h = *hp;
 
     if (ciphered) {
         /* encrypt NAS message */

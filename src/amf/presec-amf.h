@@ -25,6 +25,8 @@ void presec_amf_ts_nas(const char *dir, uint64_t key, const ogs_pkbuf_t *pdu);
 
 /* T9: negative-test hook active ("strip_reject_protection") */
 bool presec_amf_test_hook(const char *name);
+/* T9: true the first time a drop_* hook matches (drop that uplink message) */
+bool presec_amf_test_drop_once(const char *name);
 
 static ogs_inline bool presec_amf_enabled(void)
 {

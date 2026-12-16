@@ -29,6 +29,9 @@ extern "C" {
 
 ogs_pkbuf_t *nas_5gs_security_encode(
     amf_ue_t *amf_ue, ogs_nas_5gs_message_t *message);
+/* PLAN §7.25: the stored plain Registration Accept, protected with the
+ * current DL NAS COUNT (T3550 retransmission); NULL if none is stored */
+ogs_pkbuf_t *nas_5gs_security_reprotect_registration_accept(amf_ue_t *amf_ue);
 int nas_5gs_security_decode(amf_ue_t *amf_ue, 
     ogs_nas_security_header_type_t security_header_type, ogs_pkbuf_t *pkbuf);
 

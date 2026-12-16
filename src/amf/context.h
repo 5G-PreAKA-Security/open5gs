@@ -750,6 +750,10 @@ struct amf_ue_s {
         ogs_timer_t     *timer;
         uint32_t        retry_count;;
     } t3513, t3522, t3550, t3555, t3560, t3570, mobile_reachable, implicit_deregistration;
+    /* PLAN §7.25: plain Registration Accept, protected again with a
+     * fresh DL NAS COUNT on a T3550 retransmission */
+    ogs_pkbuf_t     *t3550_plain;
+    uint8_t         t3550_plain_sht;
 
     /* UE Radio Capability */
     OCTET_STRING_t  ueRadioCapability;

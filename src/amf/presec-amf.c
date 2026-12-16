@@ -38,13 +38,43 @@ bool presec_amf_test_hook(const char *name)
     return h && name && strstr(h, name) != NULL;
 }
 
+/* T9 (PLAN §7.25): the drop_* hooks drop the first matching uplink message
+ * once per AMF run, as if it were lost, so the AMF retransmits (T3560 /
+ * T3550) */
+static const char *const presec_amf_hooks[] = {
+    "strip_reject_protection", "drop_authresp", "drop_smc_complete",
+    "drop_reg_complete",
+};
+
+bool presec_amf_test_drop_once(const char *name)
+{
+    static unsigned dropped;
+    unsigned bit = 0;
+    int i;
+
+    if (!presec_amf_test_hook(name))
+        return false;
+    for (i = 0; i < (int)OGS_ARRAY_SIZE(presec_amf_hooks); i++)
+        if (!strcmp(presec_amf_hooks[i], name))
+            bit = 1u << i;
+    if (!bit || (dropped & bit))
+        return false;
+    dropped |= bit;
+    return true;
+}
+
 int presec_amf_init(void)
 {
     char hex[2 * PRESEC_SIG_PK_LEN + 1];
     const char *h = amf_self()->presec.test_hook;
 
     if (h && *h) {
-        if (strcmp(h, "strip_reject_protection") != 0) {
+        bool known = false;
+        int i;
+        for (i = 0; i < (int)OGS_ARRAY_SIZE(presec_amf_hooks); i++)
+            if (!strcmp(h, presec_amf_hooks[i]))
+                known = true;
+        if (!known) {
             ogs_fatal("PRESEC INIT FAIL: unknown amf.presec.test_hook '%s'", h);
             return OGS_ERROR;
         }

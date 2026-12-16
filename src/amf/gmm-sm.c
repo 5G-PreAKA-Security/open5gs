@@ -2191,6 +2191,12 @@ void gmm_state_authentication(ogs_fsm_t *s, amf_event_t *e)
 
         switch (nas_message->gmm.h.message_type) {
         case OGS_NAS_5GS_AUTHENTICATION_RESPONSE:
+            if (presec_amf_test_drop_once("drop_authresp")) {
+                ogs_warn("[%s] PRESEC TEST_HOOK drop_authresp: "
+                        "Authentication Response dropped (lost uplink)",
+                        amf_ue->suci);
+                break;
+            }
             /* presec 4.12: AuthTag_UE_2 before the standard RES* check */
             rv = presec_amf_handle_authentication_response(amf_ue,
                     &nas_message->gmm.authentication_response, e->pkbuf);
@@ -2877,6 +2883,13 @@ void gmm_state_security_mode(ogs_fsm_t *s, amf_event_t *e)
                 break;
             }
 
+            if (presec_amf_test_drop_once("drop_smc_complete")) {
+                ogs_warn("[%s] PRESEC TEST_HOOK drop_smc_complete: "
+                        "Security Mode Complete dropped (lost uplink)",
+                        amf_ue->supi);
+                break;
+            }
+
             CLEAR_AMF_UE_TIMER(amf_ue->t3560);
 
             /* presec 4.13: TH5 over the plain (deciphered) SMC Complete */
@@ -3552,6 +3565,12 @@ void gmm_state_initial_context_setup(ogs_fsm_t *s, amf_event_t *e)
 
         switch (nas_message->gmm.h.message_type) {
         case OGS_NAS_5GS_REGISTRATION_COMPLETE:
+            if (presec_amf_test_drop_once("drop_reg_complete")) {
+                ogs_warn("[%s] PRESEC TEST_HOOK drop_reg_complete: "
+                        "Registration Complete dropped (lost uplink)",
+                        amf_ue->supi);
+                break;
+            }
             ogs_info("[%s] Registration complete", amf_ue->supi);
 
             CLEAR_AMF_UE_TIMER(amf_ue->t3550);

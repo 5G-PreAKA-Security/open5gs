@@ -1881,6 +1881,11 @@ void amf_ue_remove(amf_ue_t *amf_ue)
     /* Clear 5GSM Message */
     AMF_UE_CLEAR_5GSM_MESSAGE(amf_ue);
 
+    if (amf_ue->t3550_plain) { /* PLAN §7.25 */
+        ogs_pkbuf_free(amf_ue->t3550_plain);
+        amf_ue->t3550_plain = NULL;
+    }
+
     OpenAPI_list_free(amf_ue->rat_restrictions);
     OpenAPI_list_free(amf_ue->to_release_session_list);
 

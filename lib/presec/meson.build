@@ -5,6 +5,7 @@
 libpresec_sources = files('''
     presec_crypto.h
     presec_crypto.c
+    presec_perf.h
     presec_proto.h
     presec_proto.c
 '''.split())

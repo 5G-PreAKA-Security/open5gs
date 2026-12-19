@@ -14,6 +14,22 @@ static void presec_amf_crypto_ts(const char *name, uint64_t elapsed_ns, void *ct
             (unsigned long long)elapsed_ns);
 }
 
+/* A.6.1: ... <elapsed_ns> <cycles> <instructions> ("- -" if the counters are unavailable) */
+static void presec_amf_crypto_ts_cycles(const char *name, uint64_t elapsed_ns,
+        int64_t cycles, int64_t instr, void *ctx)
+{
+    (void)ctx;
+    if (cycles < 0)
+        ogs_info("PRESEC_TS AMF CRYPTO_%s %llu - %llu - -", name,
+                (unsigned long long)presec_monotonic_ns(),
+                (unsigned long long)elapsed_ns);
+    else
+        ogs_info("PRESEC_TS AMF CRYPTO_%s %llu - %llu %lld %lld", name,
+                (unsigned long long)presec_monotonic_ns(),
+                (unsigned long long)elapsed_ns,
+                (long long)cycles, (long long)instr);
+}
+
 void presec_amf_ts(const char *event, uint64_t key, size_t bytes)
 {
     if (amf_self()->presec.measure)
@@ -85,6 +101,12 @@ int presec_amf_init(void)
     if (amf_self()->presec.measure) {
         presec_set_timing_cb(presec_amf_crypto_ts, NULL);
         ogs_info("PRESEC MEASURE on (PRESEC_TS lines)");
+        if (amf_self()->presec.measure_cycles) {
+            /* this is the AMF main thread, which also runs the primitives */
+            presec_set_timing_ex_cb(presec_amf_crypto_ts_cycles, NULL);
+            ogs_info("PRESEC CYCLES on method=%s",
+                    presec_cycle_counting_method());
+        }
     }
 
     if (!amf_self()->presec.enabled) {

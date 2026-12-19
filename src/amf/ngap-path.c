@@ -23,6 +23,7 @@
 
 #include "ngap-build.h"
 #include "ngap-path.h"
+#include "presec-amf.h"
 #include "nas-security.h"
 #include "nas-path.h"
 #include "sbi-path.h"
@@ -175,6 +176,10 @@ int ngap_send_to_nas(ran_ue_t *ran_ue,
     }
 
     amf_ue = amf_ue_find_by_id(ran_ue->amf_ue_id);
+
+    /* PRESEC_PDU (log_pdus): the NAS PDU as received, before the security check */
+    presec_amf_pdu("NAS", "UL", presec_nas_msg_name(nasPdu->buf, nasPdu->size),
+            nasPdu->buf, nasPdu->size);
 
     /* The Packet Buffer(pkbuf_t) for NAS message MUST make a HEADROOM.
      * When calculating AES_CMAC, we need to use the headroom of the packet. */

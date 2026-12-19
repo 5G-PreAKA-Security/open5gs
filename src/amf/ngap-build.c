@@ -18,6 +18,7 @@
  */
 
 #include "ngap-build.h"
+#include "presec-amf.h"
 
 static void ngap_build_plmn_support_list(NGAP_PLMNSupportList_t *PLMNSupportList)
 {
@@ -515,6 +516,7 @@ ogs_pkbuf_t *ngap_build_downlink_nas_transport(
     asn_uint642INTEGER(AMF_UE_NGAP_ID, ran_ue->amf_ue_ngap_id);
     *RAN_UE_NGAP_ID = ran_ue->ran_ue_ngap_id;
 
+    presec_amf_pdu_nas("DL", gmmbuf); /* PRESEC_PDU (log_pdus) */
     NAS_PDU->size = gmmbuf->len;
     NAS_PDU->buf = CALLOC(NAS_PDU->size, sizeof(uint8_t));
     memcpy(NAS_PDU->buf, gmmbuf->data, NAS_PDU->size);
@@ -955,6 +957,7 @@ ogs_pkbuf_t *ngap_ue_build_initial_context_setup_request(
         ogs_assert(NAS_PDU);
         ie->value.choice.NAS_PDU = NAS_PDU;
 
+        presec_amf_pdu_nas("DL", gmmbuf); /* PRESEC_PDU (log_pdus) */
         NAS_PDU->size = gmmbuf->len;
         NAS_PDU->buf = CALLOC(NAS_PDU->size, sizeof(uint8_t));
         memcpy(NAS_PDU->buf, gmmbuf->data, NAS_PDU->size);
@@ -1281,6 +1284,7 @@ ogs_pkbuf_t *ngap_sess_build_initial_context_setup_request(
             PDUSessionItem->nAS_PDU = nAS_PDU = CALLOC(1, sizeof(*nAS_PDU));
             ogs_assert(nAS_PDU);
 
+            presec_amf_pdu_nas("DL", gmmbuf); /* PRESEC_PDU (log_pdus) */
             nAS_PDU->size = gmmbuf->len;
             nAS_PDU->buf = CALLOC(nAS_PDU->size, sizeof(uint8_t));
             memcpy(nAS_PDU->buf, gmmbuf->data, nAS_PDU->size);
@@ -1641,6 +1645,7 @@ ogs_pkbuf_t *ngap_ue_build_pdu_session_resource_setup_request(
         ogs_assert(NAS_PDU);
         ie->value.choice.NAS_PDU = NAS_PDU;
 
+        presec_amf_pdu_nas("DL", gmmbuf); /* PRESEC_PDU (log_pdus) */
         NAS_PDU->size = gmmbuf->len;
         NAS_PDU->buf = CALLOC(NAS_PDU->size, sizeof(uint8_t));
         memcpy(NAS_PDU->buf, gmmbuf->data, NAS_PDU->size);
@@ -1839,6 +1844,7 @@ ogs_pkbuf_t *ngap_sess_build_pdu_session_resource_setup_request(
     if (gmmbuf) {
         PDUSessionItem->pDUSessionNAS_PDU =
             pDUSessionNAS_PDU = CALLOC(1, sizeof(NGAP_NAS_PDU_t));
+        presec_amf_pdu_nas("DL", gmmbuf); /* PRESEC_PDU (log_pdus) */
         pDUSessionNAS_PDU->size = gmmbuf->len;
         pDUSessionNAS_PDU->buf =
             CALLOC(pDUSessionNAS_PDU->size, sizeof(uint8_t));
@@ -2000,6 +2006,7 @@ ogs_pkbuf_t *ngap_build_pdu_session_resource_modify_request(
     PDUSessionItem->pDUSessionID = sess->psi;
 
     PDUSessionItem->nAS_PDU = nAS_PDU = CALLOC(1, sizeof(NGAP_NAS_PDU_t));
+    presec_amf_pdu_nas("DL", gmmbuf); /* PRESEC_PDU (log_pdus) */
     nAS_PDU->size = gmmbuf->len;
     nAS_PDU->buf = CALLOC(nAS_PDU->size, sizeof(uint8_t));
     memcpy(nAS_PDU->buf, gmmbuf->data, nAS_PDU->size);
@@ -2109,6 +2116,7 @@ ogs_pkbuf_t *ngap_build_pdu_session_resource_release_command(
         ogs_assert(NAS_PDU);
         ie->value.choice.NAS_PDU = NAS_PDU;
 
+        presec_amf_pdu_nas("DL", gmmbuf); /* PRESEC_PDU (log_pdus) */
         NAS_PDU->size = gmmbuf->len;
         NAS_PDU->buf = CALLOC(NAS_PDU->size, sizeof(uint8_t));
         memcpy(NAS_PDU->buf, gmmbuf->data, NAS_PDU->size);

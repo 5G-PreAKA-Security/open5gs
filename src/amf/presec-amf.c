@@ -48,6 +48,33 @@ void presec_amf_ts_nas(const char *dir, uint64_t key, const ogs_pkbuf_t *pdu)
     presec_amf_ts(ev, key, pdu->len);
 }
 
+void presec_amf_pdu(const char *layer, const char *dir, const char *msg,
+        const uint8_t *data, size_t len)
+{
+    char hex[2 * PRESEC_PDU_CHUNK + 1];
+    uint64_t ns;
+    size_t k, n;
+
+    if (!amf_self()->presec.log_pdus || !data)
+        return;
+    ns = presec_monotonic_ns();
+    n = len ? (len + PRESEC_PDU_CHUNK - 1) / PRESEC_PDU_CHUNK : 1;
+    for (k = 0; k < n; k++) {
+        size_t off = k * PRESEC_PDU_CHUNK;
+        presec_hex(hex, sizeof(hex), data + off, len - off);
+        ogs_info("PRESEC_PDU AMF %s %s %s %llu - %zu %zu/%zu %s",
+                layer, dir, msg, (unsigned long long)ns, len, k + 1, n, hex);
+    }
+}
+
+void presec_amf_pdu_nas(const char *dir, const ogs_pkbuf_t *pdu)
+{
+    if (!amf_self()->presec.log_pdus || !pdu)
+        return;
+    presec_amf_pdu("NAS", dir, presec_nas_msg_name(pdu->data, pdu->len),
+            pdu->data, pdu->len);
+}
+
 bool presec_amf_test_hook(const char *name)
 {
     const char *h = amf_self()->presec.test_hook;
@@ -119,6 +146,8 @@ int presec_amf_init(void)
                     presec_cycle_counting_method());
         }
     }
+    if (amf_self()->presec.log_pdus)
+        ogs_info("PRESEC LOG_PDUS on (PRESEC_PDU lines, NAS hex)");
 
     if (!amf_self()->presec.enabled) {
         ogs_info("PRESEC INIT OK enabled=0");

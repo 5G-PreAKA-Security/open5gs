@@ -23,6 +23,13 @@ void presec_amf_ts(const char *event, uint64_t key, size_t bytes);
 /* T8: NAS_<msg>_<dir> for a plain (or 7-byte-header) 5GMM PDU */
 void presec_amf_ts_nas(const char *dir, uint64_t key, const ogs_pkbuf_t *pdu);
 
+/* PDU logging (amf.presec.log_pdus, any mode): "PRESEC_PDU AMF <layer> <UL|DL> <message> <monotonic_ns> -
+ * <bytes> <k>/<n> <hex>", PDUs over PRESEC_PDU_CHUNK bytes in n lines */
+void presec_amf_pdu(const char *layer, const char *dir, const char *msg,
+        const uint8_t *data, size_t len);
+/* the NAS PDU of a pkbuf (as built for NGAP) */
+void presec_amf_pdu_nas(const char *dir, const ogs_pkbuf_t *pdu);
+
 /* T9: negative-test hook active ("strip_reject_protection") */
 bool presec_amf_test_hook(const char *name);
 /* T9: true the first time a drop_* hook matches (drop that uplink message) */

@@ -1032,6 +1032,9 @@ int amf_context_parse_config(void)
                         } else if (!strcmp(presec_key, "measure_cycles")) {
                             self.presec.measure_cycles =
                                 ogs_yaml_iter_bool(&presec_iter);
+                        } else if (!strcmp(presec_key, "log_pdus")) {
+                            self.presec.log_pdus =
+                                ogs_yaml_iter_bool(&presec_iter);
                         } else if (!strcmp(presec_key, "crypto_warmup")) {
                             self.presec.crypto_warmup =
                                 ogs_yaml_iter_bool(&presec_iter);

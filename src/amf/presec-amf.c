@@ -98,6 +98,17 @@ int presec_amf_init(void)
                 "normal operation)", h);
     }
 
+    /* before the timing callbacks: the warm-up gives no CRYPTO_ lines */
+    if (amf_self()->presec.enabled && amf_self()->presec.crypto_warmup) {
+        uint64_t warmup_ns = 0;
+        if (presec_amf_crypto_warmup(&warmup_ns) != 0) {
+            ogs_fatal("PRESEC WARMUP FAIL");
+            return OGS_ERROR;
+        }
+        ogs_info("PRESEC WARMUP done thread=main %llu ns",
+                (unsigned long long)warmup_ns);
+    }
+
     if (amf_self()->presec.measure) {
         presec_set_timing_cb(presec_amf_crypto_ts, NULL);
         ogs_info("PRESEC MEASURE on (PRESEC_TS lines)");
@@ -125,7 +136,8 @@ int presec_amf_init(void)
         return OGS_ERROR;
     }
     presec_hex_encode(amf_self()->presec.pk_sig, PRESEC_SIG_PK_LEN, hex);
-    ogs_info("PRESEC INIT OK enabled=1 pk_AMF_sig=%s", hex);
+    ogs_info("PRESEC INIT OK enabled=1 crypto_warmup=%d pk_AMF_sig=%s",
+            amf_self()->presec.crypto_warmup ? 1 : 0, hex);
     return OGS_OK;
 }
 

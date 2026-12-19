@@ -94,6 +94,12 @@ int presec_amf_smc_complete(presec_amf_ue_t *s, const uint8_t *m4, size_t m4_len
 int presec_amf_reg_accept(presec_amf_ue_t *s,
         const uint8_t *m5, size_t m5_len, uint32_t tac);
 
+/* Crypto warm-up (amf.presec.crypto_warmup): runs every primitive once with
+ * throw-away keys, so that OpenSSL's one-time set-up (method fetch, random
+ * generator) is not paid by the first registration. Same set as the gNB and
+ * UE warm-ups. 0 on success; *elapsed_ns = wall time of the warm-up. */
+int presec_amf_crypto_warmup(uint64_t *elapsed_ns);
+
 #ifdef __cplusplus
 }
 #endif

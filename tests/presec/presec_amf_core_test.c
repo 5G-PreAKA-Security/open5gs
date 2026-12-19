@@ -166,6 +166,14 @@ int main(void)
     presec_amf_erase(&c);
     presec_amf_erase(&s);
 
+    /* crypto warm-up: succeeds, repeatable */
+    {
+        uint64_t ns1 = 0, ns2 = 0;
+        CHECK("crypto warm-up", presec_amf_crypto_warmup(&ns1) == 0 && ns1 > 0);
+        CHECK("crypto warm-up repeatable", presec_amf_crypto_warmup(&ns2) == 0 && ns2 > 0);
+        printf("  (warm-up %llu ns, again %llu ns)\n", (unsigned long long)ns1, (unsigned long long)ns2);
+    }
+
     printf("%d/%d checks passed\n", checks - failures, checks);
     return failures == 0 ? 0 : 1;
 }

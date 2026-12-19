@@ -228,3 +228,32 @@ int presec_amf_reg_accept(presec_amf_ue_t *s,
     }
     return 0; /* stage DONE (set by next) */
 }
+
+int presec_amf_crypto_warmup(uint64_t *elapsed_ns)
+{
+    uint8_t sk[PRESEC_ECDH_SK_LEN], pk[PRESEC_ECDH_PK_LEN];
+    uint8_t sk2[PRESEC_ECDH_SK_LEN], pk2[PRESEC_ECDH_PK_LEN];
+    uint8_t key[PRESEC_KEY_LEN], seed[PRESEC_SIG_SK_LEN];
+    uint8_t pk_sig[PRESEC_SIG_PK_LEN], sig[PRESEC_SIG_LEN];
+    uint8_t h[PRESEC_HASH_LEN], tag[PRESEC_TAG_LEN];
+    static const uint8_t msg[] = "presec warm-up";
+    uint64_t t0 = presec_monotonic_ns();
+    int ok = presec_ecdh_keygen(sk, pk) == 0 &&
+        presec_ecdh_keygen(sk2, pk2) == 0 &&
+        presec_ecdh(sk, pk2, key) == 0 &&
+        presec_random(seed, sizeof(seed)) == 0 &&
+        presec_sign_pub_from_priv(seed, pk_sig) == 0 &&
+        presec_sign(seed, msg, sizeof(msg), sig) == 0 &&
+        presec_verify(pk_sig, msg, sizeof(msg), sig) == 1 &&
+        presec_hash(msg, sizeof(msg), h) == 0 &&
+        presec_kdf(key, sizeof(key), msg, sizeof(msg), h) == 0 &&
+        presec_mac(key, msg, sizeof(msg), tag) == 0;
+
+    if (elapsed_ns)
+        *elapsed_ns = presec_monotonic_ns() - t0;
+    presec_cleanse(sk, sizeof(sk));
+    presec_cleanse(sk2, sizeof(sk2));
+    presec_cleanse(key, sizeof(key));
+    presec_cleanse(seed, sizeof(seed));
+    return ok ? 0 : -1;
+}

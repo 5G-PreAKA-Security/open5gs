@@ -144,6 +144,7 @@ typedef struct amf_context_s {
         bool enabled;
         bool measure;      /* T8: PRESEC_TS lines, independent of enabled */
         bool measure_cycles; /* A.6.1: cycles / instructions in the CRYPTO_ lines (with measure) */
+        bool crypto_warmup;  /* every primitive once at start-up (with enabled) */
         const char *test_hook; /* T9: negative-test hooks, NULL in normal operation */
         const char *sk_sig_file;
         uint8_t sk_sig[PRESEC_SIG_SK_LEN];

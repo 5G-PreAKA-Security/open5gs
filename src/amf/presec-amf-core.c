@@ -71,12 +71,16 @@ int presec_amf_regreq(presec_amf_ue_t *s,
         const uint8_t *m0, size_t m0_len, const char **why)
 {
     presec_amf_erase(s);
+    /* evidence lines (amf.presec.log_pdus only; no-ops otherwise) */
+    presec_evidence_value("TH0_UE", th0_ue, PRESEC_HASH_LEN);
+    presec_evidence_value("TH0_GNB", th0_gnb, PRESEC_HASH_LEN);
     /* TH1 over M0 with the UE's own TH0: also protects the reject (D10) */
     if (presec_th_next(m0, m0_len, th0_ue, s->th) != 0) {
         *why = "crypto failure (TH1)";
         presec_amf_fail(s);
         return -1;
     }
+    presec_evidence_value("TH1", s->th, PRESEC_HASH_LEN);
     s->rej_mode = PRESEC_AMF_REJ_SIG;
     memcpy(s->rej_th, s->th, PRESEC_HASH_LEN);
     if (!presec_ct_equal(th0_ue, th0_gnb, PRESEC_HASH_LEN)) {
@@ -125,6 +129,7 @@ int presec_amf_authreq_sign(presec_amf_ue_t *s,
     if (s->stage != PRESEC_AMF_M1_KEYS)
         return -1;
     ok = presec_th_next(m1, m1_len, s->th, th2) == 0 &&
+        (presec_evidence_value("TH2", th2, PRESEC_HASH_LEN), 1) &&
         presec_authreq_sign(sk_amf_sig, s->pk_ue, s->nonce_ue,
                 s->pk_amf, s->nonce_amf, th2, sig) == 0 &&
         presec_ecdh(s->sk_amf, s->pk_ue, dh) == 0 &&
@@ -155,6 +160,7 @@ int presec_amf_authresp(presec_amf_ue_t *s,
         return -1;
     }
     if (presec_th_next(m2, m2_len, s->th, th3) != 0 ||
+        (presec_evidence_value("TH3", th3, PRESEC_HASH_LEN), 0) ||
         presec_authresp_tag(s->kprenas, th3, exp) != 0) {
         *why = "crypto failure (TH3)";
         presec_amf_fail(s);
@@ -186,6 +192,8 @@ static int next(presec_amf_ue_t *s, presec_amf_stage_t expect,
         presec_amf_fail(s);
         return -1;
     }
+    presec_evidence_value(expect == PRESEC_AMF_M2_OK ? "TH4" :
+            expect == PRESEC_AMF_M3 ? "TH5" : "TH6", th, PRESEC_HASH_LEN);
     memcpy(s->th, th, PRESEC_HASH_LEN);
     s->stage = (presec_amf_stage_t)(expect + 1);
     return 0;

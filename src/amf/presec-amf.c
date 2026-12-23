@@ -6,6 +6,14 @@
 
 #define PRESEC_TLVE_HDR_LEN 3
 
+/* evidence lines (amf.presec.log_pdus only): derived values by name, see presec_crypto.h */
+static void presec_amf_evidence(const char *name, const char *kind,
+        const char *hex, void *ctx)
+{
+    (void)ctx;
+    ogs_info("PRESEC EVIDENCE %s %s %s", name, kind, hex);
+}
+
 static void presec_amf_crypto_ts(const char *name, uint64_t elapsed_ns, void *ctx)
 {
     (void)ctx;
@@ -146,8 +154,11 @@ int presec_amf_init(void)
                     presec_cycle_counting_method());
         }
     }
-    if (amf_self()->presec.log_pdus)
-        ogs_info("PRESEC LOG_PDUS on (PRESEC_PDU lines, NAS hex)");
+    if (amf_self()->presec.log_pdus) {
+        presec_set_evidence_cb(presec_amf_evidence, NULL);
+        ogs_info("PRESEC LOG_PDUS on (PRESEC_PDU lines, NAS hex; "
+                "PRESEC EVIDENCE lines)");
+    }
 
     if (!amf_self()->presec.enabled) {
         ogs_info("PRESEC INIT OK enabled=0");
